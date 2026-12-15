@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 
+# unkernel@0.3.0 guest/base/initramfs/init persists the overlay only on a kwdata disk.
+# https://github.com/pithings/unkernel/blob/8c60aa6/guest/base/initramfs/init
+grep -qx 'upper=data' /run/kw-base || { echo "Missing kwdata overlay" >&2; exit 1; }
+
 # Package installation runs only in the build VM; the published VM has no network device.
 official_mirror=https://dl-cdn.alpinelinux.org
 set_repositories() {
@@ -73,5 +77,8 @@ cp /mnt/image/check-fsh.zsh /tmp/jovial-check-fsh.zsh
 su -l zthxxx -c 'zsh -ic "source /tmp/jovial-check-fsh.zsh"'
 
 apk --no-network info -v > /etc/jovial-packages.txt
-rm -rf /root/.cache /root/.ash_history /var/cache/apk/* /tmp/*
+rm -rf /root/.cache /root/.ash_history /var/cache/apk/* /var/cache/kw-apk /tmp/*
+sync
+fstrim /data
+sync
 printf '\nJOVIAL_IMAGE_PROVISIONED\n'

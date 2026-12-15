@@ -103,6 +103,7 @@ export class TerminalTab {
       await waitForTerminalPaint(this.term, signal)
       signal.throwIfAborted()
       this.state = 'ready'
+      environment.warmDisk()
       if (!this.panel.hidden && this.focusRequested) this.term.focus()
       this.onChange()
     } catch (error) {

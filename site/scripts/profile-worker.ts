@@ -2,10 +2,11 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { publishedDisks } from './published-disks.ts'
 import { createKernel, nodeFs, type Pty } from 'unkernel/node'
 
-// unkernel@0.1.0-261117-0e4b2ec: offline guest and PTY boundaries.
-// https://github.com/pithings/unkernel/blob/v0.1.0-261117-0e4b2ec/js/core/tty.ts
+// unkernel@0.3.0-261211-8c60aa6: offline guest and PTY boundaries.
+// https://github.com/pithings/unkernel/blob/v0.3.0-261211-8c60aa6/js/core/tty.ts
 const site = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const logs = join(site, '.cache/logs')
 const repetitions = Number(process.argv[2] ?? 3)
@@ -15,13 +16,13 @@ const modes = process.argv[3] ? process.argv[3].split(',') : [...availableModes]
 if (modes.some(mode => !availableModes.includes(mode as typeof availableModes[number]))) throw new Error('Unknown shell profiling mode')
 const raw: string[] = []
 const results: unknown[] = []
+const { disks, distro } = await publishedDisks(site)
 const vm = await createKernel({
-  kernel: join(site, 'public/runtime/unkernel.wasm'),
-  initrd: join(site, 'public/runtime/jovial.cpio.gz'),
+  disks, distro,
   memoryMiB: 768,
   mounts: { '/mnt/profile': { fs: nodeFs(join(site, '.cache/profile-input')), readOnly: true } },
-  onOutput: (bytes) => raw.push(new TextDecoder().decode(bytes)),
 })
+vm.onOutput(bytes => raw.push(new TextDecoder().decode(bytes)))
 
 async function readStartup(shell: Pty, profiled: boolean, closeAfter = true) {
   const reader = shell.output.getReader()
@@ -79,15 +80,15 @@ try {
       done
     done
     chown -R zthxxx:zthxxx /home/zthxxx/.config/jovial-profile /home/zthxxx/.config/jovial-plain
-  `])
+  `], { user: 'root' })
   if (prepared.exitCode !== 0) throw new Error(prepared.stderr)
   for (const profiled of [false, true]) {
     for (let run = 0; run < repetitions; run++) {
       for (const mode of run % 2 === 0 ? modes : [...modes].reverse()) {
         const started = performance.now()
         const shell = profiled
-          ? await vm.spawn('/bin/su', ['-l', 'zthxxx', '-c', `export JOVIAL_PROFILE_MODE=${mode}; export ZDOTDIR="$HOME/.config/jovial-profile"; exec /bin/zsh -i`], { cols: 120, rows: 30 })
-          : await vm.spawn('/bin/su', ['-l', 'zthxxx', '-c', `export JOVIAL_PROFILE_MODE=${mode}; export ZDOTDIR="$HOME/.config/jovial-plain"; exec /bin/zsh -i`], { cols: 120, rows: 30 })
+          ? await vm.spawn('/bin/su', ['-l', 'zthxxx', '-c', `export JOVIAL_PROFILE_MODE=${mode}; export ZDOTDIR="$HOME/.config/jovial-profile"; exec /bin/zsh -i`], { user: 'root', cols: 120, rows: 30 })
+          : await vm.spawn('/bin/su', ['-l', 'zthxxx', '-c', `export JOVIAL_PROFILE_MODE=${mode}; export ZDOTDIR="$HOME/.config/jovial-plain"; exec /bin/zsh -i`], { user: 'root', cols: 120, rows: 30 })
         const spawnedMs = performance.now() - started
         const result = await readStartup(shell, profiled)
         raw.push(`\n===== ${profiled ? 'instrumented' : 'plain'} ${mode} run ${run + 1} =====\n${result.text}`)
@@ -100,11 +101,11 @@ try {
   }
   const check = 'set -e; [[ ${_comps[ab]} = _ab ]]; (( ${+functions[gfco]} )); (( ! ${+functions[_zsh_autosuggest_start]} )); (( ${+functions[_zsh_highlight]} )); [[ $FAST_WORK_DIR = "$XDG_CONFIG_HOME/fsh" && -s $FAST_WORK_DIR/secondary_theme.zsh ]]; print -r -- LEAN_COMPLETIONS_AND_THEME_READY'
   const quoted = "'" + check.replaceAll("'", "'\\''") + "'"
-  const completion = await vm.exec('/bin/su', ['-l', 'zthxxx', '-c', `export JOVIAL_PROFILE_MODE=lean; export ZDOTDIR="$HOME/.config/jovial-plain"; /bin/zsh -ic ${quoted}`])
+  const completion = await vm.exec('/bin/su', ['-l', 'zthxxx', '-c', `export JOVIAL_PROFILE_MODE=lean; export ZDOTDIR="$HOME/.config/jovial-plain"; /bin/zsh -ic ${quoted}`], { user: 'root' })
   if (completion.exitCode !== 0) throw new Error(`Lean completion check failed: ${completion.stderr}`)
   raw.push('\n===== lean completion cache and theme =====\n' + completion.stdout + completion.stderr)
   console.log('LEAN_COMPLETIONS_AND_THEME_READY')
-  const tabShell = await vm.spawn('/bin/su', ['-l', 'zthxxx', '-c', 'export JOVIAL_PROFILE_MODE=lean; export ZDOTDIR="$HOME/.config/jovial-plain"; exec /bin/zsh -i'], { cols: 120, rows: 30 })
+  const tabShell = await vm.spawn('/bin/su', ['-l', 'zthxxx', '-c', 'export JOVIAL_PROFILE_MODE=lean; export ZDOTDIR="$HOME/.config/jovial-plain"; exec /bin/zsh -i'], { user: 'root', cols: 120, rows: 30 })
   await readStartup(tabShell, false, false)
   const tabReader = tabShell.output.getReader()
   const tabDeadline = setTimeout(() => { void tabShell.close() }, 30_000)

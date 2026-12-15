@@ -1,7 +1,7 @@
 {
   "unkernel": {
-    "version": "0.1.0-261117-0e4b2ec",
-    "wasmSha256": "d93cb001bafa8e96c0d87ee947ea81bb3cec27c3498c244a51cec1ded2f25a16"
+    "version": "0.3.0-261211-8c60aa6",
+    "wasmSha256": "462be42ae29e3b0797dbb49fd55bf1a092d8b7f31c4dcd781c42038edd52d61b"
   },
   "sources": [
     {

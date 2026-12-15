@@ -1,7 +1,9 @@
-import { checkSupport, createKernel, loadBytes, loadKernelModule, moduleIsMemory64, type BootProgress, type Pty } from 'unkernel/web'
+import kernelUrl from 'unkernel/unkernel.wasm?url'
+import { checkSupport, isMobile, loadKernelModule, moduleIsMemory64, webCpuBlocker, type BootProgress, type Pty } from 'unkernel/web'
+import { openImageSource, priority } from './runtime/image-source.ts'
+import { KernelWorkerHost } from './runtime/kernel-worker-host.ts'
 
-// unkernel@0.1.0-261117-0e4b2ec: js/core/instance.ts and js/core/tty.ts
-// https://github.com/pithings/unkernel/tree/0e4b2ec/js/core
+// unkernel@0.3.0-261211-8c60aa6 dist/_chunks/index.d.mts: Pty and BootProgress.
 export interface Session {
   output: ReadableStream<Uint8Array>
   exited: Pty['ended']
@@ -27,6 +29,7 @@ export interface EnvironmentOptions {
 export type EnvironmentProgress = BootProgress | { stage: 'pty' }
 
 export interface Environment {
+  warmDisk(): void
   openSession(options: SessionOptions): Promise<Session>
   close(): Promise<void>
 }
@@ -35,148 +38,113 @@ export type StartOptions = SessionOptions & EnvironmentOptions
 
 const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
 
-type BootAsset = { url: string; bytes: number }
-declare const __JOVIAL_BOOT_ASSETS__: Record<'kernel' | 'initrd', BootAsset>
-const bootAssets = __JOVIAL_BOOT_ASSETS__
-let compiledKernel: { module: WebAssembly.Module; bytes: number } | undefined
+declare const __KERNEL_WASM_BYTES__: number
+// unkernel@0.3.0 LoadOptions.smp patches the bytes before compiling, so the two modules differ.
+// https://github.com/pithings/unkernel/blob/8c60aa6/js/core/kpatch.ts
+const kernels = new Map<boolean, WebAssembly.Module>()
 
-async function fetchBootAsset(asset: BootAsset, signal: AbortSignal): Promise<Response> {
-  const response = await fetch(new URL(asset.url, document.baseURI), {
-    signal,
-    priority: import.meta.env.PROD ? 'low' : 'auto',
+async function loadKernel(smp: boolean, { signal, onProgress }: EnvironmentOptions) {
+  const cached = kernels.get(smp)
+  const total = __KERNEL_WASM_BYTES__
+  const report = (loaded: number, done: boolean) =>
+    onProgress({ stage: 'download', what: 'kernel', url: kernelUrl, loaded, total, done })
+  if (cached) {
+    report(total, true)
+    return cached
+  }
+  report(0, false)
+  const response = await fetch(kernelUrl, { signal, priority })
+  if (!response.ok) throw new Error(`Cannot download Linux (HTTP ${response.status}).`)
+  const started = performance.now()
+  onProgress({ stage: 'compile' })
+  const module = await loadKernelModule(response, {
+    signal, smp, onProgress: ({ loaded, done }) => report(loaded, done),
   })
-  if (!response.ok) throw new Error(`Could not download ${response.url}: HTTP ${response.status}`)
-  return response
-}
-
-async function loadBootAssets(options: EnvironmentOptions) {
-  const controller = new AbortController()
-  const signal = AbortSignal.any([options.signal, controller.signal])
-  let initrdBytes = 0
-  const progress = (event: BootProgress) => {
-    if (event.stage !== 'download') return options.onProgress(event)
-    const bytes = event.what === 'kernel' ? bootAssets.kernel.bytes : initrdBytes
-    options.onProgress({ ...event, total: Math.max(bytes, event.total, event.done ? event.loaded : 0) })
-  }
-  for (const what of ['kernel', 'initrd'] as const) {
-    progress({ stage: 'download', what, url: bootAssets[what].url, loaded: 0, total: 0, done: false })
-  }
-  const loadKernel = async () => {
-    const asset = bootAssets.kernel
-    if (compiledKernel) {
-      const { module, bytes } = compiledKernel
-      progress({ stage: 'download', what: 'kernel', url: asset.url, loaded: bytes, total: bytes, done: true })
-      return module
-    }
-    progress({ stage: 'compile' })
-    const started = performance.now()
-    let bytes = 0
-    const module = await loadKernelModule(await fetchBootAsset(asset, signal), {
-      signal,
-      onProgress(event) {
-        bytes = event.loaded
-        progress(event)
-      },
-    })
-    signal.throwIfAborted()
-    compiledKernel = { module, bytes }
-    progress({ stage: 'compiled', ms: performance.now() - started, memory64: moduleIsMemory64(module) })
-    return module
-  }
-  try {
-    // unkernel@0.1.0-261117-0e4b2ec's createKernelInWorker prepares kernel and
-    // initrd in sequence. Its loaders can stream both responses in parallel.
-    // https://github.com/pithings/unkernel/blob/0e4b2ec/js/core/worker-host.ts
-    return await Promise.all([
-      loadKernel(),
-      fetchBootAsset(bootAssets.initrd, signal).then((response) => {
-        // The browser may decode a gzip response before the SDK counts its bytes.
-        if (!response.headers.has('content-encoding')) initrdBytes = bootAssets.initrd.bytes
-        return loadBytes(response, { what: 'initrd', signal, onProgress: progress })
-      }),
-    ])
-  } catch (error) {
-    controller.abort()
-    throw error
-  }
+  signal.throwIfAborted()
+  kernels.set(smp, module)
+  onProgress({ stage: 'compiled', ms: performance.now() - started, memory64: moduleIsMemory64(module) })
+  return module
 }
 
 export async function bootEnvironment(options: EnvironmentOptions): Promise<Environment> {
   const support = await checkSupport()
-  if (!support.ok) {
-    throw new Error('This browser cannot run the Linux environment yet. Open this page in an up-to-date Chrome or Edge browser with WebAssembly JSPI support.')
+  if (!support.ok) throw new Error('Use a browser with WebAssembly JSPI support to try the live shell.')
+  const controller = new AbortController()
+  const signal = AbortSignal.any([options.signal, controller.signal])
+  signal.throwIfAborted()
+  const cpus = crossOriginIsolated && !webCpuBlocker({ worker: true }) ? (isMobile() ? 2 : 4) : 1
+  let host: KernelWorkerHost | undefined
+  const close = async () => {
+    controller.abort()
+    host?.terminate()
   }
-  options.signal.throwIfAborted()
-  const [kernel, initrd] = await loadBootAssets(options)
-  options.signal.throwIfAborted()
-  const vm = await createKernel({
-    kernel,
-    initrd,
-    worker: true,
-    shared: false,
-    memoryMiB: 768,
-    memoryFallbackMiB: [512],
-    cmdline: 'console=hvc0 rdinit=/init quiet',
-    signal: options.signal,
-    onProgress: options.onProgress,
-    log: (message) => console.debug('[unkernel]', message),
-  })
-  let closed = false
-  const cleanups = new Set<() => void>()
-  return {
-    async openSession(sessionOptions) {
-      options.signal.throwIfAborted()
-      if (closed) throw new Error('The Linux environment is closed.')
-      const signal = sessionOptions.signal
-        ? AbortSignal.any([options.signal, sessionOptions.signal])
-        : options.signal
-      signal.throwIfAborted()
-      // su -l changes directory; set the initial path in the user's shell afterward.
-      const customDirectory = sessionOptions.cwd && !sessionOptions.file
-      const file = customDirectory ? '/bin/su' : sessionOptions.file ?? '/usr/local/bin/jovial-shell'
-      const args = customDirectory
-        ? ['-l', 'zthxxx', '-c', `cd -- ${shellQuote(sessionOptions.cwd!)} && exec /bin/zsh -i`]
-        : sessionOptions.args ?? []
-      const pty = await vm.spawn(file, args, {
-        cols: sessionOptions.cols,
-        rows: sessionOptions.rows,
-        cwd: sessionOptions.file ? sessionOptions.cwd : undefined,
-        term: 'xterm-256color',
-        signal,
-        timeout: 90_000,
-      })
-      if (signal.aborted || closed) {
-        await pty.close()
-        signal.throwIfAborted()
-        throw new Error('The Linux environment is closed.')
-      }
-      options.onProgress({ stage: 'pty' })
-      const cleanup = () => {
-        signal.removeEventListener('abort', abort)
-        cleanups.delete(cleanup)
-      }
-      const close = async () => {
-        cleanup()
-        await pty.close()
-      }
-      const abort = () => { void close().catch(() => {}) }
-      cleanups.add(cleanup)
-      signal.addEventListener('abort', abort, { once: true })
-      void pty.ended.then(cleanup, cleanup)
-      return {
-        output: pty.output,
-        exited: pty.ended,
-        write: (data) => pty.write(data),
-        resize: (cols, rows) => pty.resize(cols, rows),
-        close,
-      }
-    },
-    async close() {
-      if (closed) return
-      closed = true
-      for (const cleanup of cleanups) cleanup()
-      await vm.stop()
-    },
+  options.signal.addEventListener('abort', close, { once: true })
+  let diskBytes = 0
+  const diskProgress = (loaded: number, total: number, done: boolean) => {
+    diskBytes = loaded
+    options.onProgress({ stage: 'download', what: 'initrd', url: 'runtime/manifest.json', loaded, total, done })
+  }
+  diskProgress(0, 0, false)
+  const prepareDisks = async () => {
+    const source = await openImageSource(signal, diskProgress)
+    signal.throwIfAborted()
+    host = new KernelWorkerHost(source, () => controller.abort())
+    await host.bootData
+    diskProgress(diskBytes, diskBytes, true)
+    return { source, host }
+  }
+  try {
+    const [module, disks] = await Promise.all([
+      loadKernel(cpus > 1, { ...options, signal }), prepareDisks(),
+    ])
+    signal.throwIfAborted()
+    options.onProgress({ stage: 'instantiate' })
+    await disks.host.boot(module, 768, cpus)
+    options.onProgress({ stage: 'start', cmdline: '' })
+    let warming = false
+    return {
+      close,
+      warmDisk() {
+        if (warming || signal.aborted) return
+        warming = true
+        const warm = () => { if (!signal.aborted) void disks.source.downloadRest() }
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 1500 })
+        else setTimeout(warm, 150)
+      },
+      async openSession(sessionOptions) {
+        const sessionSignal = sessionOptions.signal ? AbortSignal.any([signal, sessionOptions.signal]) : signal
+        sessionSignal.throwIfAborted()
+        // A login shell changes directory before starting Zsh.
+        const { cols, rows, cwd } = sessionOptions
+        const file = sessionOptions.file ?? (cwd ? '/bin/su' : '/usr/local/bin/jovial-shell')
+        const args = sessionOptions.args ?? (cwd ? ['-l', 'zthxxx', '-c', `cd -- ${shellQuote(cwd)} && exec /bin/zsh -i`] : [])
+        const pty = await disks.host.vm.spawn(file, args, {
+          cols, rows, user: 'root', term: 'xterm-256color', signal: sessionSignal,
+        })
+        if (sessionSignal.aborted) {
+          await pty.close()
+          sessionSignal.throwIfAborted()
+        }
+        options.onProgress({ stage: 'pty' })
+        const abort = () => { void pty.close().catch(() => {}) }
+        sessionSignal.addEventListener('abort', abort, { once: true })
+        const detach = () => sessionSignal.removeEventListener('abort', abort)
+        void pty.ended.then(detach, detach)
+        return {
+          output: pty.output,
+          exited: pty.ended,
+          write: data => pty.write(data),
+          resize: (cols, rows) => pty.resize(cols, rows),
+          async close() {
+            detach()
+            if (!sessionSignal.aborted) await pty.close()
+          },
+        }
+      },
+    }
+  } catch (error) {
+    await close()
+    throw error
   }
 }
 

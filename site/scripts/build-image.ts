@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
 import { $ } from 'bun';
+import { MANIFEST_FORMAT, type DiskManifest } from '../src/runtime/manifest.ts';
+import { packImage, writeBootBundle, writeManifest } from './pack.ts';
+import { guestNode } from './guest-node.ts';
 import { openSync, closeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -15,7 +18,7 @@ const output = join(site, 'public/runtime');
 const lock = JSON.parse(await readFile(join(site, 'image/sources.json'), 'utf8'));
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-// Probe the riscv64 package index as in slides terminal-glance/image/build.ts. APK still verifies package signatures.
+// Probe the aarch64 package index as in slides terminal-glance/image/build.ts. APK still verifies package signatures.
 // https://github.com/zthxxx/slides/blob/14b7ddcccac33fccea2e6c1f74cb17853eb138e6/present/terminal-glance/image/build.ts#L122
 // https://mirrors.alpinelinux.org/
 const alpineMirrors = [
@@ -32,7 +35,7 @@ async function selectAlpineMirror(): Promise<string> {
   const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(10_000)]);
   try {
     return await Promise.any(alpineMirrors.map(async (mirror) => {
-      const index = await fetch(`${mirror}/alpine/v3.24/main/riscv64/APKINDEX.tar.gz`, { signal });
+      const index = await fetch(`${mirror}/alpine/v3.24/main/aarch64/APKINDEX.tar.gz`, { signal });
       if (!index.ok) throw new Error(`${mirror}: HTTP ${index.status}`);
       await index.arrayBuffer();
       return mirror;
@@ -50,16 +53,16 @@ await mkdir(output, { recursive: true });
 await rm(input, { recursive: true, force: true });
 await mkdir(join(input, 'sources'), { recursive: true });
 
-const wasm = fileURLToPath(import.meta.resolve('unkernel/alpine.wasm'));
+const wasm = fileURLToPath(import.meta.resolve('unkernel/unkernel.wasm'));
 const bytes = await readFile(wasm);
 if (sha256(bytes) !== lock.unkernel.wasmSha256) throw new Error('The unkernel package does not match image/sources.json');
-await writeFile(join(output, 'unkernel.wasm'), bytes);
+await Promise.all(['unkernel.wasm', 'jovial.cpio.gz'].map(name => rm(join(output, name), { force: true })));
 const packageRoot = resolve(dirname(wasm), '..');
-for (const license of ['LICENSE', 'LICENSE-MIT']) await cp(join(packageRoot, license), join(output, `unkernel-${license}`));
+for (const license of ['LICENSE', 'LICENSE-MIT', 'THIRD-PARTY.md']) await cp(join(packageRoot, license), join(output, `unkernel-${license}`));
 const fontPackage = dirname(fileURLToPath(import.meta.resolve('@fontsource-variable/jetbrains-mono/package.json')));
 await cp(join(fontPackage, 'LICENSE'), join(output, 'font-LICENSE'));
 
-await writeFile(join(output, 'NOTICE.txt'), `Jovial browser preview\n\nLinux kernel and SDK: unkernel ${lock.unkernel.version}\nSource and build scripts: https://github.com/pithings/unkernel/tree/v${lock.unkernel.version}\nKernel license: ./unkernel-LICENSE (GPL-2.0)\nSDK license: ./unkernel-LICENSE-MIT (MIT)\n\nGuest packages: Alpine Linux v3.24 riscv64, https://alpinelinux.org\nInstalled package versions: /etc/jovial-packages.txt inside the guest.\nPackage metadata and licenses: /lib/apk/db/installed inside the guest.\nPackage sources: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable\n\nZinit and plugin source revisions: ./manifest.json\nPlugin licenses are retained in /home/zthxxx/.local/share/zinit inside the guest.\nJovial source: https://github.com/zthxxx/jovial\n\nJetBrains Mono variable font (Fontsource package): ./font-LICENSE\nFont source: https://github.com/JetBrains/JetBrainsMono\nHack Nerd Font Mono source and license: ../fonts/NOTICE.txt\n`);
+await writeFile(join(output, 'NOTICE.txt'), `Jovial browser preview\n\nLinux kernel and SDK: unkernel ${lock.unkernel.version}\nSource and build scripts: https://github.com/pithings/unkernel/tree/v${lock.unkernel.version}\nKernel license: ./unkernel-LICENSE (GPL-2.0)\nSDK license: ./unkernel-LICENSE-MIT (MIT)\n\nGuest packages: Alpine Linux v3.24 aarch64, https://alpinelinux.org\nInstalled package versions: /etc/jovial-packages.txt inside the guest.\nPackage metadata and licenses: /lib/apk/db/installed inside the guest.\nPackage sources: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable\n\nZinit and plugin source revisions: ./manifest.json\nPlugin licenses are retained in /home/zthxxx/.local/share/zinit inside the guest.\nJovial source: https://github.com/zthxxx/jovial\n\nJetBrains Mono variable font (Fontsource package): ./font-LICENSE\nFont source: https://github.com/JetBrains/JetBrainsMono\nHack Nerd Font Mono source and license: ../fonts/NOTICE.txt\n`);
 
 for (const source of lock.sources) {
   const name = source.repository.replace('/', '---');
@@ -87,19 +90,52 @@ await writeFile(join(input, 'zshrc'), shells.lean);
 for (const [mode, config] of Object.entries(shells)) {
   await writeFile(join(input, `zshrc-${mode}`), instrumentShellConfig(config));
 }
-await writeFile(join(input, 'revision'), (await $`git -C ${root} rev-parse HEAD`.text()).trim());
+const sourceRevision = (await $`git -C ${root} rev-parse HEAD`.text()).trim();
 
-// unkernel's JSPI runtime requires Node >=24; Bun orchestrates downloads and the child process.
-const node = process.env.JOVIAL_NODE ?? Bun.which('node');
-if (!node) throw new Error('Node.js >=24 is required for the image build');
-const supported = await $`${node} -e ${"process.exit(typeof WebAssembly.Suspending === 'function' ? 0 : 1)"}`.quiet().nothrow();
-if (supported.exitCode !== 0) throw new Error('Node.js >=24 with JSPI is required; set JOVIAL_NODE to its executable');
+const node = await guestNode();
 const mirror = await selectAlpineMirror();
-console.log(`Provisioning the Alpine guest from ${mirror}; full output: site/.cache/logs/image-build.log`);
-const log = Bun.file(join(cache, 'logs/image-build.log'));
-const fd = openSync(log.name!, 'w');
-const child = Bun.spawn([node, join(site, 'scripts/image-worker.ts'), 'build', mirror], { cwd: site, stdout: fd, stderr: fd });
-const exitCode = await child.exited;
-closeSync(fd);
-if (exitCode !== 0) throw new Error(`Image build failed (${exitCode}); see ${log.name}`);
-console.log(`Built ${join(output, 'jovial.cpio.gz')}`);
+const worker = join(site, 'scripts/image-worker.ts');
+async function runWorker(mode: 'build' | 'trace', argument: string) {
+  const log = join(cache, 'logs', mode === 'build' ? 'image-build.log' : `image-trace-${argument}.log`);
+  const fd = openSync(log, 'w');
+  try {
+    const child = Bun.spawn([node, worker, mode, argument], { cwd: site, stdout: fd, stderr: fd });
+    if (await child.exited !== 0) {
+      const output = await readFile(log, 'utf8');
+      throw new Error(`Image ${mode} failed. See ${log}\n${output.slice(-2000)}`);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+console.log(`Provisioning the Alpine guest from ${mirror}. Full output in site/.cache/logs/image-build.log`);
+await runWorker('build', mirror);
+const { distro, tools } = JSON.parse(await readFile(join(cache, 'provision.json'), 'utf8'));
+console.log('Packing the data and Alpine disks');
+const data = await packImage(join(cache, 'kwdata.img'), output, 'chunks');
+const manifest: DiskManifest = {
+  format: MANIFEST_FORMAT, label: 'kwdata',
+  sourceRevision, builtAt: new Date().toISOString(), unkernel: lock.unkernel.version,
+  inputHash: sha256(Buffer.from(JSON.stringify(data.chunks))),
+  ...data,
+  distro: { name: distro.name, image: distro.image, sha256: distro.sha256,
+    ...await packImage(distro.path, output, 'distro/chunks') },
+  tools, plugins: [...lock.sources, { repository: 'zthxxx/jovial', revision: sourceRevision }],
+  defaults: { hostname: 'unkernel', user: 'zthxxx', cwd: '/home/zthxxx/Project', shell: '/usr/local/bin/jovial-shell' },
+  shell: { mode: 'lean', highlighting: true, suggestions: false, completionCache: 'prebuilt' },
+  projects: [{ name: 'node-demo', branch: 'feat/greeting' }, { name: 'python-demo', branch: 'main', venv: 'venv' }, { name: 'git-demo', branch: 'feat/preview' }],
+};
+await writeFile(join(cache, 'manifest.json'), JSON.stringify(manifest));
+// ext4 metadata reads can differ across the desktop, mobile and single-CPU kernels.
+type Trace = { boot: number[]; reads: [number, number][] };
+const traces: { data: Trace; distro: Trace }[] = [];
+for (const cpus of [1, 2, 4]) {
+  await runWorker('trace', String(cpus));
+  traces.push(JSON.parse(await readFile(join(cache, 'boot-trace.json'), 'utf8')));
+}
+for (const [image, key, directory] of [[manifest, 'data', 'boot'], [manifest.distro, 'distro', 'distro/boot']] as const) {
+  image.boot = [...new Set(traces.flatMap(trace => trace[key].boot))];
+  image.bootBundle = await writeBootBundle(output, image, traces.flatMap(trace => trace[key].reads), directory);
+  console.log(`${directory}: ${Bun.file(join(output, image.bootBundle.file)).size} bytes at boot, ${image.stats.compressedBytes} bytes in ${image.stats.uniqueChunks} chunks`);
+}
+await writeManifest(output, manifest);

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { guestNode } from './guest-node.ts'
 import { $ } from 'bun'
 import { mkdir, readFile, copyFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -24,6 +25,5 @@ for (const [mode, config] of Object.entries(cases)) {
 for (const file of ['profile.zsh', 'profile.zshenv', 'profile.zshrc', 'profile-shell', 'terminal-ready.zsh']) {
   await copyFile(join(site, 'image', file), join(input, file))
 }
-const node = process.env.JOVIAL_NODE ?? Bun.which('node')
-if (!node) throw new Error('Node.js with WebAssembly JSPI is required')
+const node = await guestNode()
 await $`${node} ${join(site, 'scripts/profile-worker.ts')} ${process.argv.slice(2)}`.cwd(site)

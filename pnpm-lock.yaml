@@ -25,8 +25,8 @@ catalogs:
       specifier: 7.0.2
       version: 7.0.2
     unkernel:
-      specifier: 0.1.0-261117-0e4b2ec
-      version: 0.1.0-261117-0e4b2ec
+      specifier: 0.3.0-261211-8c60aa6
+      version: 0.3.0-261211-8c60aa6
     vite:
       specifier: 8.3.8
       version: 8.3.8
@@ -58,7 +58,7 @@ importers:
         version: 6.0.0
       unkernel:
         specifier: 'catalog:'
-        version: 0.1.0-261117-0e4b2ec
+        version: 0.3.0-261211-8c60aa6
     devDependencies:
       '@types/bun':
         specifier: 'catalog:'
@@ -464,9 +464,9 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  unkernel@0.1.0-261117-0e4b2ec:
-    resolution: {integrity: sha512-lb1gZoBHtfaPGvDfGtEK+w2eWWcDLF0mBQnfQIng22mDp0enxQfpEbmsHZ7+pBDg6VBcmsxNSgOCrM8cE4F0rA==}
-    engines: {node: '>=24'}
+  unkernel@0.3.0-261211-8c60aa6:
+    resolution: {integrity: sha512-jT9F0JIsmmdXmi2217tgIWDaE5HtquEUkrlj8mhFLBdKhTqlXebkZUqVgoavG6YUThvKMOQB9dnZreEOrpn+8g==}
+    engines: {node: '>=24.20'}
     hasBin: true
 
   vite@8.3.8:
@@ -808,7 +808,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  unkernel@0.1.0-261117-0e4b2ec: {}
+  unkernel@0.3.0-261211-8c60aa6: {}
 
   vite@8.3.8(@types/node@26.6.6):
     dependencies:

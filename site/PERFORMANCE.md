@@ -19,11 +19,23 @@ The debug HTML is a separate Vite development entry. It is absent from `site/dis
 
 ## Browser loading
 
-The production build splits the page entry and terminal dependencies into separately cached modules, with one stylesheet. Vite preloads the terminal module. Supported browsers preload the initrd and kernel in parallel at low priority so page assets can take precedence. The runtime consumes those same responses and compiles the kernel while it streams. A terminal restart reuses the compiled module.
+Vite preloads the terminal module, regular and bold fonts, and a low-priority set of Linux assets. The kernel, manifest and two boot bundles download in parallel. The SMP kernel is patched before compilation. A restart reuses the compiled module for the same CPU mode.
 
-The loading screen uses a system monospace font and reports kernel download, image download, Linux startup and shell startup separately. The full preinstalled initrd is loaded before the VM boots, so opening the Python or Node demos needs no guest network.
+During the build, `scripts/image-worker.ts` traces disk reads through the first key echo on one, two and four CPUs. The union of these reads is packed into two gzip bundles of 16 KiB blocks. The other disk data is available on demand, with two low-priority download lanes warming the remaining 1 MiB chunks after the first prompt. A failed bundle falls back to the original disk chunks.
 
-In three headless Chromium reloads of the local production build with cached assets, the prompt appeared in 1.38–1.41 s with FSH enabled, against 1.13–1.18 s before restoring it. The first typed key appeared in xterm's rendered rows after 31–34 ms, against 33–34 ms before. These measurements include the browser and guest warmup and use the same terminal and host machine.
+### unkernel 0.3.0 measurements
+
+On an Apple M5 Pro with 48 GiB of memory, Node.js 26.13.1 and `unkernel@0.3.0-261211-8c60aa6`, the two boot bundles totaled **3.59 MiB**. The full Alpine and tools disks totaled 53.4 MiB compressed. Both figures exclude kernel, fonts and page assets.
+
+| Offline guest | Boot to prompt | First key echo |
+| --- | ---: | ---: |
+| 1 CPU | 981 ms | 6.9 ms |
+| 2 CPUs | 1,134 ms | 9.7 ms |
+| 4 CPUs | 1,144 ms | 13.6 ms |
+
+The table records one build trace per CPU count on the 768 MiB aarch64 guest. Echo time runs from the PTY write to the first matching output byte. In a separate throughput test, four simultaneous processes each hashed 16 MiB of zeros with `sha256sum`. Median elapsed time over three runs was 1,502 ms on one CPU and 482 ms on four.
+
+In a separate headless Chrome 159.0.8154.59 run on the same host, a local HTTP/2 server served the production build with gzip and cross-origin isolation. At 400 ms latency and 3 Mbps, the first content painted in 1.38 s and the prompt appeared in 36.06 s. The first key reached the terminal DOM in 21.65 ms. The page transferred 12.76 MB through the first prompt, including both boot bundles and no full disk chunks. A warm reload at normal speed reached the prompt in 1.36 s, with a 21.07 ms first key echo. These are single samples.
 
 For a repeatable offline guest comparison:
 

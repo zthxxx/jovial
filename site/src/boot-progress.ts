@@ -75,8 +75,6 @@ export class BootScreen {
     this.root.hidden = false
   }
 
-  // unkernel@0.1.0-261117-0e4b2ec reports kernel and initrd independently.
-  // https://github.com/pithings/unkernel/blob/0e4b2ec/js/core/instance.ts#L37
   update(event: EnvironmentProgress) {
     if (event.stage === 'download') {
       if (event.what !== 'kernel' && event.what !== 'initrd') return

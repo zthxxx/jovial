@@ -8,5 +8,5 @@ catalog:
   '@xterm/xterm': 6.0.0
   '@zthxxx/tsconfig': 1.1.0
   typescript: 7.0.2
-  unkernel: 0.1.0-261117-0e4b2ec
+  unkernel: 0.3.0-261211-8c60aa6
   vite: 8.3.8
