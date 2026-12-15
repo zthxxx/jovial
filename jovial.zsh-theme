@@ -507,6 +507,12 @@ typeset -gi jovial_theme_detect_pending=1
 # safety net (`zshexit` hook) for a shell that dies between query send and
 # harvest: restore the tty mode so the terminal is never left in no-echo
 @jov.theme-query-cleanup() {
+    # zpty workers inherit zshexit and the open tty. Only the shell that
+    # sent the query may restore echo while its reply is still in flight.
+    # zsh/system's sysparams[pid] identifies the current process after a fork.
+    # https://github.com/zsh-users/zsh/blob/zsh-5.9/Doc/Zsh/mod_system.yo
+    (( sysparams[pid] == jovial_tty_owner )) || return 0
+
     if [[ -n ${jovial_tty_fd} ]]; then
         stty "${jovial_tty_state}" <&${jovial_tty_fd} 2>/dev/null
         exec {jovial_tty_fd}>&-
@@ -562,6 +568,7 @@ typeset -gi jovial_theme_detect_pending=1
     print -n -u ${jovial_tty_fd} '\e]11;?\e\\\e[c'
 
     jovial_theme_query_inflight=1
+    typeset -gi jovial_tty_owner=${sysparams[pid]}
     add-zsh-hook zshexit @jov.theme-query-cleanup
     @jov.theme-guard-bind
     return 0

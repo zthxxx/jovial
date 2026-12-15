@@ -219,7 +219,9 @@ def scenario_stderr_visible():
 
 
 def scenario_typeahead_replay():
-    r = run_session(typeahead=b'echo "TA-$((6*7))"\r',
+    # Let the first zpty worker exit before the reply arrives. Its inherited
+    # zshexit hook must leave the shell's tty in no-echo mode.
+    r = run_session(lag=0.06, typeahead=b'echo "TA-$((6*7))"\r',
                     commands=(b'echo "CT-$((6*7))"\r',))
     leaked = '1e1e' in r['out']           # reply payload must never hit the screen
     ok = 'TA-42' in r['out'] and 'CT-42' in r['out'] and not leaked
