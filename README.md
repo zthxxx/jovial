@@ -65,6 +65,10 @@ The description of each part:
 
 
 
+### Why two lines?
+
+**Your next command starts where your eyes expect it.** A nested directory or a long branch name can push a one-line prompt halfway across the screen. Jovial keeps that changing context on the first line. The second line gives you a steady starting point near the left edge and room to type a long command.
+
 ### Responsive Design
 
 Each part of the prompt is **"responsive"** to the terminal window's width, so you can safely use it in a narrow terminal.
@@ -728,9 +732,9 @@ For advanced users who want to extend Jovial's functionality:
 
 ## Benchmark
 
-By asynchronously updating the git status, it's very fast in rendering and interaction.
+In a Git repository with **100,000 tracked files** and one modified file, Jovial’s median prompt redraw took **1.65 ms** over 100 consecutive renders (Apple M5 Pro, macOS, Zsh 5.9, 120 columns). The first prompt warmed up the theme before timing began.
 
-On average, the Jovial theme only takes **4ms** per render.
+Each sample times `@jov.prompt-prepare` and prompt expansion with `print -P`. Git checks run asynchronously, so you can start typing before the working tree scan finishes. This measures the prompt itself, excluding shell startup and completion of the background scan.
 
 Running the Jovial theme 10 times in [benchmark.zsh](./dev/benchmark.zsh), you can get results like this:
 
