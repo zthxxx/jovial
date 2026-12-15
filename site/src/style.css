@@ -23,24 +23,13 @@ button:disabled { cursor: default; opacity: .45; }
 button:not(:disabled):hover { background: var(--raised); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 [hidden] { display: none !important; }
-.shell { width: min(1200px, calc(100% - 80px)); margin: auto; }
-.header { height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand { display: inline-flex; align-items: baseline; gap: 8px; font-size: 19px; font-weight: 650; letter-spacing: -.7px; }
-.brand:hover { text-decoration: none; }
-.brand-mark { width: 13px; height: 20px; align-self: center; stroke: var(--accent); stroke-width: 3; fill: none; }
-.brand-context { margin-left: 4px; color: var(--faint); font-size: 13px; font-weight: 400; letter-spacing: -.3px; }
-nav { display: flex; gap: 28px; font-size: 13px; color: var(--muted); }
-nav span { margin-left: 4px; color: var(--faint); }
-.intro { padding: 27px 0 30px; }
-h1 { margin: 0; font-size: clamp(21px, 2.3vw, 30px); font-weight: 550; letter-spacing: -1.1px; line-height: 1.35; }
-.intro p { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
-.workspace { --terminal-default-height: clamp(330px, 48vh, 540px); background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.workspace { --terminal-default-height: clamp(260px, 33vh, 380px); background: var(--surface); border-radius: var(--radius); overflow: hidden; }
 .terminal-bar { height: 49px; padding: 0 10px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #191919; }
 .terminal-navigation { display: flex; align-items: stretch; flex: 1; min-width: 0; height: 100%; }
 .terminal-tabs { display: flex; align-items: stretch; overflow-x: auto; min-width: 0; scrollbar-width: thin; scrollbar-color: #555 #191919; }
 .terminal-tab-item { position: relative; max-width: 100%; display: flex; align-items: stretch; flex: 0 0 auto; color: var(--faint); }
 .terminal-tab-item[data-selected] { background: var(--surface); color: var(--text); }
-.terminal-tab { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 220px; padding: 0 8px 0 12px; font-size: 11px; color: inherit; white-space: nowrap; }
+.terminal-tab { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 220px; padding: 0 8px 0 12px; font-size: 12px; color: inherit; white-space: nowrap; }
 .terminal-tab-item[data-selected]::before { content: ''; position: absolute; z-index: 1; pointer-events: none; inset: auto 0 0; height: 2px; background: var(--text); }
 .terminal-tab-item:not(:last-child)::after { content: ''; position: absolute; z-index: 1; pointer-events: none; right: 0; top: 25%; height: 50%; width: 1px; background: var(--terminal-divider); }
 .terminal-tab-close { width: 25px; flex: 0 0 25px; padding: 0; font-size: 17px; color: inherit; }
@@ -57,55 +46,20 @@ h1 { margin: 0; font-size: clamp(21px, 2.3vw, 30px); font-weight: 550; letter-sp
 .terminal-status { height: 24px; padding: 0 42px 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--faint); font-size: 11px; }
 #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dimensions { flex-shrink: 0; }
-.explore { padding: 52px 0 0; }
-.explore-heading { display: flex; gap: 20px; align-items: baseline; }
-.explore h2 { margin: 0; font-size: 14px; font-weight: 500; }
-.explore-heading p { margin: 0; color: var(--faint); font-size: 12px; }
-.demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; margin-top: 16px; }
-.demos button { text-align: left; padding: 15px 16px; border-radius: 4px; background: var(--surface); min-height: 71px; }
-.demo-name { display: block; font-size: 13px; line-height: 1.5; }
-.demo-name::after { content: ' ↵'; color: var(--faint); }
-.demo-detail { display: block; font-size: 11px; color: var(--faint); line-height: 1.6; margin-top: 5px; }
-footer { padding: 26px 0 30px; display: flex; justify-content: space-between; gap: 20px; color: var(--faint); font-size: 11px; line-height: 1.8; }
-footer p { margin: 0; }
-footer a { text-decoration: underline; text-underline-offset: 3px; }
 .mobile-keys { display: none; }
 .workspace:fullscreen { border-radius: 0; display: flex; flex-direction: column; }
 .workspace:fullscreen .terminal-body { flex: 1; height: auto; }
 .noscript { position: fixed; inset: 30% 20px auto; padding: 40px; text-align: center; background: var(--surface); }
 .noscript a { text-decoration: underline; }
-@media (min-width: 1600px) { .intro { padding-top: 40px; } }
-@media (max-width: 900px) {
-  .shell { width: calc(100% - 48px); }
-  .explore-heading { display: block; }
-  .explore-heading p { margin-top: 8px; }
-  .demos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  footer { flex-direction: column; gap: 6px; }
-}
 @media (max-width: 600px) {
-  .shell { width: calc(100% - 32px); }
-  .header { height: 64px; gap: 12px; }
-  .brand { font-size: 18px; gap: 5px; }
-  .brand-context { display: none; }
-  nav { gap: 16px; font-size: 11px; }
-  .intro { padding: 20px 0 24px; }
-  h1 { font-size: 23px; letter-spacing: -.9px; }
-  .intro p { font-size: 12px; max-width: 310px; line-height: 1.8; }
   .terminal-bar { padding: 0 6px 0 0; }
   .terminal-tab { max-width: 170px; padding-left: 10px; }
   .terminal-actions { gap: 5px; }
   .terminal-actions button { min-height: 44px; }
-  .workspace { --terminal-default-height: clamp(285px, 43svh, 440px); }
+  .workspace { --terminal-default-height: clamp(215px, 32svh, 350px); }
   .terminal-panels { inset: 6px 3px 3px 5px; }
   .terminal-status { padding-left: 12px; font-size: 11px; }
   #dimensions { display: none; }
   .mobile-keys { display: flex; padding: 4px 8px; gap: 6px; background: #191919; }
   .mobile-keys button { flex: 1; min-height: 40px; font-size: 11px; color: var(--muted); }
-  .explore { padding-top: 36px; }
-  .demos { gap: 8px; margin-top: 14px; }
-  .demos button { padding: 13px 12px; min-height: 80px; }
-  .demo-name { font-size: 12px; }
-  .demo-detail { font-size: 11px; }
-  footer { font-size: 11px; padding-top: 22px; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

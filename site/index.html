@@ -16,15 +16,15 @@
         document.documentElement.dataset.theme = theme
       })()
     </script>
-    <title>Jovial — a clean, fast, responsive Zsh theme</title>
+    <title>Jovial — a fast, two-line Zsh prompt</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <div class="shell">
       <header class="header">
-        <a class="brand" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 16 24"><path d="m4 3 8 9-8 9" /></svg> jovial<span class="brand-context"> / playground</span></a>
+        <a class="brand" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 16 24"><path d="m4 3 8 9-8 9" /></svg>jovial</a>
         <nav class="page-nav" aria-label="Project">
-          <a class="install-link" href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install Jovial</a>
+          <a class="install-link" href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install</a>
           <a id="github-link" class="github-link" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub">
             <!-- GitHub mark: primer/octicons@68ec2de8, icons/mark-github-24.svg (MIT). -->
             <svg class="github-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943" /></svg>
@@ -39,15 +39,15 @@
       </header>
       <main>
         <section class="intro" aria-labelledby="page-title">
-          <h1 id="page-title">A clean and fast Zsh theme.</h1>
-          <p>A straightforward shell with a responsive prompt. Git status and language versions, without unnecessary complexity.</p>
-          <div class="feature-guides" role="group" aria-label="Explore Jovial features">
-            <button id="guide-setup" class="feature-guide" type="button" title="Open the preconfigured workspace">No setup</button>
-            <button id="guide-git" class="feature-guide" type="button" title="Open the Git demo and inspect its working tree">Fast Git status</button>
-            <button id="guide-responsive" class="feature-guide" type="button" aria-pressed="false" title="Toggle a narrower terminal to see the prompt adapt">Responsive prompt</button>
-            <button id="guide-colors" class="feature-guide" type="button" title="Switch appearance and restart the demo">Adaptive colors</button>
-          </div>
+          <canvas id="wave" aria-hidden="true"></canvas>
+          <h1 id="page-title">Two lines.<br>One <em>fast</em> Zsh prompt.</h1>
+          <p>Jovial redraws in as little as <a class="speed" href="#benchmark">2 ms</a> in a 100,000-file repo.<br>
+            <a href="#async-rendering">Asynchronous rendering</a> lets you type while Git catches up.</p>
         </section>
+        <div class="explore" role="group" aria-labelledby="command-detail">
+          <span id="command-detail">Run a command</span>
+          <div class="demos" id="demos"></div>
+        </div>
         <section class="workspace" id="live-preview" aria-label="Live terminal" data-ui>
           <div class="terminal-bar">
             <div class="terminal-navigation"><div id="terminal-tabs" class="terminal-tabs" role="tablist" aria-label="Terminal tabs"></div><button id="new-terminal" type="button" aria-label="New terminal" title="Open a new terminal in ~/Project">+</button></div>
@@ -73,14 +73,61 @@
           <div class="mobile-keys" aria-label="Terminal keys"><button type="button" data-key="escape">Esc</button><button type="button" data-key="tab">Tab</button><button type="button" data-key="interrupt">Ctrl C</button><button type="button" data-key="up" aria-label="Previous command">↑</button><button type="button" data-key="down" aria-label="Next command">↓</button></div>
           <div class="terminal-status"><span id="status" role="status">Starting Linux</span><span id="dimensions"></span></div>
         </section>
-        <section class="explore" aria-label="Try a prompt" data-ui>
-          <div class="explore-heading"><h2>Preset commands</h2><p id="command-detail">Run a preset in the selected terminal.</p></div>
-          <div class="demos" id="demos"></div>
+        <section class="showcase" aria-labelledby="showcase-title">
+          <h2 id="showcase-title">Inside the prompt</h2>
+          <article id="async-rendering">
+            <div>
+              <h3>Git updates as you type.</h3>
+              <p>Jovial draws your prompt with the last known Git status. As soon as Git finishes checking the working tree, the branch and change markers update above your command.</p>
+              <p id="benchmark">On an Apple M5 Pro, the median prompt redraw took <strong>1.65 ms</strong> across 100 runs in a repository with 100,000 tracked files. <a href="https://github.com/zthxxx/jovial#benchmark">See the benchmark ↗</a></p>
+            </div>
+            <button class="example" type="button" aria-label="Enlarge Git status example">
+              <img data-src="/showcase/git.png" alt="Git prompt on feat/preview before and after committing a change" loading="lazy" fetchpriority="low" width="1536" height="512">
+            </button>
+          </article>
+          <article>
+            <div>
+              <h3>One place to start typing.</h3>
+              <p>Long paths and branch names can push your cursor halfway across the screen. Jovial puts them on the first line, so your next command always starts near the left edge with room to spare.</p>
+            </div>
+            <button class="example" type="button" aria-label="Enlarge two-line prompt example">
+              <img data-src="/showcase/two-lines.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
+            </button>
+          </article>
+          <article>
+            <div>
+              <h3>Fits a split pane.</h3>
+              <p>In a narrow terminal, Jovial hides the clock and lower-priority details first. Your path takes priority. Widen it again and the extra details return.</p>
+            </div>
+            <button class="example animated responsive" type="button" aria-label="Enlarge wide and narrow prompt examples">
+              <img data-src="/showcase/wide.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
+              <img data-src="/showcase/narrow.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
+            </button>
+          </article>
+          <article>
+            <div>
+              <h3>Colors that read the room.</h3>
+              <p>Jovial checks your terminal’s background when Zsh starts. It picks a palette for light or dark so paths, branches and Python environments stay easy to spot.</p>
+            </div>
+            <button class="example animated" type="button" aria-label="Enlarge light and dark prompt examples">
+              <img data-src="/showcase/dark.png" alt="Python virtual environment in the dark prompt palette" loading="lazy" fetchpriority="low" width="1536" height="512">
+              <img data-src="/showcase/light.png" alt="The same Python environment on a light background" loading="lazy" fetchpriority="low" width="1536" height="512">
+            </button>
+          </article>
         </section>
+        <dialog id="viewer" aria-label="Prompt example">
+          <div class="viewer-controls">
+            <button type="button" id="switch-frame">Switch view</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="close-viewer" aria-label="Close preview">×</button>
+          </div>
+          <div class="viewer-stage"><img alt=""></div>
+        </dialog>
       </main>
       <footer class="page-footer">
-        <p>Jovial is open source and built for a straightforward Zsh experience.</p>
-        <nav aria-label="Jovial resources"><a href="https://github.com/zthxxx/jovial#features--preview" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install</a><a href="https://github.com/zthxxx/jovial/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></nav>
+        <p>Jovial by zthxxx</p>
+        <nav aria-label="Jovial resources"><a href="https://github.com/zthxxx/jovial#features--preview" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install</a><a href="https://github.com/zthxxx/jovial/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">License</a></nav>
       </footer>
     </div>
     <noscript><p class="noscript">Enable JavaScript to start the terminal. You can also <a href="https://github.com/zthxxx/jovial#features--preview">view Jovial screenshots</a>.</p></noscript>

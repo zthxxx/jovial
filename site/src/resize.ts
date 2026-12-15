@@ -4,16 +4,12 @@ export interface TerminalResizeOptions {
   element: HTMLElement
   container: HTMLElement
   getMinimumHeight(): number
-  /** The rendered proportion includes the current minimum-width constraint. */
-  onResize?(size: { widthRatio: number }): void
+  onResize?(): void
 }
 
 export interface TerminalResizeHandle {
   reset(): void
   refresh(): void
-  setWidthRatio(ratio: number): void
-  /** User intent survives temporary minimum-width constraints on narrow screens. */
-  getWidthRatio(): number
   destroy(): void
 }
 
@@ -73,7 +69,7 @@ export function attachTerminalResize(options: TerminalResizeOptions): TerminalRe
     element.style.minHeight = `${getMinimumHeight()}px`
     const rect = element.getBoundingClientRect()
     corner.setAttribute('aria-label', `Resize terminal, ${Math.round(rect.width)} by ${Math.round(rect.height)} pixels`)
-    onResize?.({ widthRatio })
+    onResize?.()
   }
   function finish(cancel = false) {
     const ended = drag
@@ -145,8 +141,6 @@ export function attachTerminalResize(options: TerminalResizeOptions): TerminalRe
   return {
     reset() { finish(); apply({ widthRatio: 1, heightRatio: 1 }) },
     refresh() { apply(size) },
-    setWidthRatio(widthRatio) { finish(); apply({ ...size, widthRatio }) },
-    getWidthRatio() { return size.widthRatio },
     destroy() {
       finish()
       listeners.abort()

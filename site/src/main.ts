@@ -11,9 +11,13 @@ import { attachTerminalResize } from './resize.ts'
 import { BootScreen } from './boot-progress.ts'
 import { applyColorScheme, getColorScheme, restoreColorScheme } from './theme.ts'
 import { loadGitHubStars } from './github.ts'
+import { setupShowcase } from './showcase.ts'
+import { drawWave } from './wave.ts'
 
 restoreColorScheme()
 void loadGitHubStars()
+setupShowcase()
+drawWave()
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const workspace = document.querySelector<HTMLElement>('.workspace')!
@@ -82,17 +86,15 @@ function updateControls() {
 function showCommands() {
   commands.replaceChildren()
   const tab = active()
-  element('command-detail').textContent = tab ? `Run a preset in terminal ${tab.id}, or type your own commands.` : 'Open a terminal to try a command.'
+  element('command-detail').textContent = tab ? 'Run a command' : 'Open a tab to try a command'
   for (const preset of tab?.preset.commands ?? []) {
     const button = document.createElement('button')
     button.type = 'button'
     const name = document.createElement('span')
     name.className = 'demo-name'
     name.textContent = preset.name
-    const description = document.createElement('span')
-    description.className = 'demo-detail'
-    description.textContent = preset.detail
-    button.append(name, description)
+    button.title = preset.command
+    button.append(name)
     button.addEventListener('click', () => {
       active()?.send(`\x15${preset.command}\r`)
       keepSelectedVisible()
@@ -182,9 +184,8 @@ const resize = attachTerminalResize({
     const row = active()?.panel.querySelector('.xterm-rows > div')?.getBoundingClientRect().height || 16
     return workspace.getBoundingClientRect().height - panels.getBoundingClientRect().height + row * 10 + 1
   },
-  onResize({ widthRatio }) {
+  onResize() {
     active()?.resize()
-    element('guide-responsive')?.setAttribute('aria-pressed', String(widthRatio < 0.99))
     updateControls()
   },
 })
@@ -195,7 +196,6 @@ async function start(focusTerminal = true) {
   add.disabled = true
   reset.disabled = true
   retry.disabled = true
-  for (const button of document.querySelectorAll<HTMLButtonElement>('#guide-setup, #guide-git')) button.disabled = true
   controller.abort()
   const previousEnvironment = environment
   environment = undefined
@@ -217,7 +217,7 @@ async function start(focusTerminal = true) {
   const signal = currentController.signal
   environmentState = 'loading'
   environmentError = ''
-  // A slow connection can take minutes to transfer the full initrd even while it is progressing.
+  // Reset on progress so a slow transfer can finish while a stalled boot remains recoverable.
   const stall = () => setTimeout(() => currentController.abort(new Error('Linux startup stopped making progress. Try again.')), 60_000)
   let timeout = stall()
   environmentReady = Promise.all([
@@ -250,7 +250,6 @@ async function start(focusTerminal = true) {
   add.disabled = false
   reset.disabled = false
   retry.disabled = false
-  for (const button of document.querySelectorAll<HTMLButtonElement>('#guide-setup, #guide-git')) button.disabled = false
   select(1, focusTerminal)
 }
 
@@ -280,24 +279,7 @@ function switchAppearance() {
   void start(false)
 }
 
-async function tryFeature(preset: TerminalPreset, command: string) {
-  if (reset.disabled) return
-  const current = generation
-  const existing = [...tabs.values()].find((entry) => entry.tab.preset.key === preset.key && entry.tab.state !== 'exited' && entry.tab.state !== 'error')
-  const id = existing?.tab.id ?? create(preset)
-  select(id)
-  const tab = tabs.get(id)!.tab
-  await tab.whenReady()
-  if (generation === current && activeId === id) tab.send(`\x15${command}\r`)
-}
-
 element<HTMLButtonElement>('theme-toggle').addEventListener('click', switchAppearance)
-element<HTMLButtonElement>('guide-colors').addEventListener('click', switchAppearance)
-element<HTMLButtonElement>('guide-setup').addEventListener('click', () => { void tryFeature(presets.project, 'cd ~/Project && ls') })
-element<HTMLButtonElement>('guide-git').addEventListener('click', () => { void tryFeature(presets.git, 'cd ~/Project/git-demo && git status --short') })
-element<HTMLButtonElement>('guide-responsive').addEventListener('click', () => {
-  resize.setWidthRatio(resize.getWidthRatio() < 0.9 ? 1 : 0.45)
-})
 window.addEventListener('pagehide', () => { controller.abort() })
 window.addEventListener('pageshow', (event) => { if (event.persisted) void start() })
-void start()
+void start(!location.hash)

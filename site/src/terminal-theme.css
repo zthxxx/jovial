@@ -12,8 +12,6 @@
   --terminal-selection: #44475a;
   --terminal-grip: #858da6;
   --terminal-divider: #4f5367;
-  --command-bg: #111111;
-  --command-hover: #222222;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -27,8 +25,6 @@
   --terminal-selection: #cbd5e7;
   --terminal-grip: #858ca1;
   --terminal-divider: #b8bdc8;
-  --command-bg: #ffffff;
-  --command-hover: #e0e5e9;
 }
 .workspace {
   color: var(--terminal-fg);
@@ -39,12 +35,6 @@
   --muted: var(--terminal-muted);
   --faint: var(--terminal-faint);
   --accent: var(--terminal-accent);
-}
-.explore {
-  --surface: var(--command-bg);
-  --raised: var(--command-hover);
-  --text: var(--page-text);
-  --faint: var(--page-muted);
 }
 .workspace .terminal-bar,
 .workspace .mobile-keys { background: var(--terminal-bar); }
