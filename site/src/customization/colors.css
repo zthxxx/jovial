@@ -5,12 +5,12 @@
   color: var(--page-text);
   font-size: 13px;
 }
-.palette-tools, .palette-tools > div, .palette-value {
+.palette-tools, .palette-value {
   display: flex;
   align-items: center;
 }
 .palette-tools { gap: 10px; flex-wrap: wrap; color: var(--page-muted); }
-.palette-tools > div, .palette-value {
+.palette-value {
   border-radius: 5px;
   background: var(--page-bg);
   border: 1px solid var(--color-edge);
@@ -28,14 +28,6 @@
 .palette-editor button:not(:disabled):hover { background: var(--page-hover); color: var(--page-text); }
 .palette-source { margin-left: auto; border: 1px solid var(--color-edge); }
 .palette-sections { display: grid; gap: 0 24px; }
-.palette-editor h4 {
-  margin: 14px 0 4px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--color-edge);
-  font-size: 12px;
-  color: var(--page-muted);
-  font-weight: 600;
-}
 .palette-row {
   display: grid;
   align-items: center;
@@ -74,7 +66,7 @@
   .codes .palette-row { grid-template-columns: minmax(0, 1fr) 152px repeat(3, 28px); }
 }
 @container (max-width: 480px) {
-  .palette-tools span { order: 1; width: 100%; }
+  .palette-tools span { line-height: 1.4; }
 }
 @container (max-width: 320px) {
   .palette-row { grid-template-columns: minmax(0, 1fr) 90px repeat(3, 24px); font-size: 12px; min-height: 40px; }

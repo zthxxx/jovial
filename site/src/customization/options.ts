@@ -9,7 +9,6 @@ export interface Option {
 export interface OptionGroup {
   id: string
   label: string
-  hint: string
   options: readonly Option[]
 }
 
@@ -39,10 +38,10 @@ const prompt: Option[] = [
       { value: 'light', label: 'Light' },
     ],
   },
-  { key: 'JOVIAL_PROMPT_ORDER', label: 'Prompt order', kind: 'list', initial: 'host user path dev-env git-info', choices: parts },
-  { key: 'JOVIAL_PROMPT_PRIORITY', label: 'Priority in narrow panes', kind: 'list', initial: 'path git-info user host dev-env', choices: parts },
+  { key: 'JOVIAL_PROMPT_ORDER', label: 'Display order', kind: 'list', initial: 'host user path dev-env git-info', choices: parts },
+  { key: 'JOVIAL_PROMPT_PRIORITY', label: 'Keep visible first', kind: 'list', initial: 'path git-info user host dev-env', choices: parts },
   {
-    key: 'JOVIAL_DEV_ENV_DETECT_FUNCS', label: 'Runtime detection order', kind: 'list',
+    key: 'JOVIAL_DEV_ENV_DETECT_FUNCS', label: 'Detection order', kind: 'list',
     initial: detectors.map(item => item.value).join(' '), choices: detectors,
   },
 ]
@@ -112,9 +111,6 @@ function palette(id: 'dark' | 'light' | 'shared', label: string): OptionGroup {
   const variable = id === 'shared' ? 'JOVIAL_PALETTE' : 'JOVIAL_PALETTE_' + id.toUpperCase()
   return {
     id, label,
-    hint: id === 'shared'
-      ? 'A shared color overrides both palettes. Leave a field empty to use the separate colors.'
-      : 'Use Zsh color codes such as %F{45} or %B%F{45} for bold. Shared colors take precedence.',
     options: colors.map(([key, name, dark, light]) => ({
       key: `${variable}[${key}]`, label: name, kind: 'color',
       initial: id === 'shared' ? '' : id === 'dark' ? dark : light,
@@ -123,18 +119,9 @@ function palette(id: 'dark' | 'light' | 'shared', label: string): OptionGroup {
 }
 
 export const groups: readonly OptionGroup[] = [
-  {
-    id: 'prompt', label: 'Prompt', options: prompt,
-    hint: 'Drag handles to reorder. Use the eye to hide or show items. In narrow panes, list what to keep first. The first matching runtime wins.',
-  },
-  {
-    id: 'symbols', label: 'Symbols', options: symbols,
-    hint: 'Change the corners and arrows. A Git repository uses its own arrow and status mark.',
-  },
-  {
-    id: 'affixes', label: 'Affixes', options: affixes,
-    hint: 'Spaces count. Use %~ for the current path or %I:%M %p for a 12-hour clock.',
-  },
+  { id: 'prompt', label: 'Layout', options: prompt },
+  { id: 'symbols', label: 'Symbols', options: symbols },
+  { id: 'affixes', label: 'Text & time', options: affixes },
   palette('dark', 'Dark palette'),
   palette('light', 'Light palette'),
   palette('shared', 'Shared colors'),

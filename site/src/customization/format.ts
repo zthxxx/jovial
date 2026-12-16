@@ -1,12 +1,12 @@
-import { validateOption, type Option } from './options.ts'
+import { validateOption, type Option, type Values } from './options.ts'
 import './format.css'
 
 type Change = (option: Option, value: string) => void
 
 const presets: Record<string, [string, string][]> = {
-  hostname: [['System name · unkernel', '${(%):-%m}']],
-  username: [['Login name · zthxxx', '${(%):-%n}']],
-  'current-dir': [['Home relative · ~/Project', '%~'], ['Full path · /home/zthxxx/Project', '%/'], ['Folder only · Project', '%1~']],
+  hostname: [['System · unkernel', '${(%):-%m}']],
+  username: [['Login · zthxxx', '${(%):-%n}']],
+  'current-dir': [['Home · ~/Project', '%~'], ['Full path · /home/zthxxx/Project', '%/'], ['Folder · Project', '%1~']],
   'current-time.dynamic': [['24 hour · 14:30:05', '%H:%M:%S'], ['24 hour · 14:30', '%H:%M'], ['12 hour · 02:30 PM', '%I:%M %p'], ['12 hour · 02:30:05 PM', '%I:%M:%S %p']],
 }
 
@@ -44,9 +44,9 @@ function node<K extends keyof HTMLElementTagNameMap>(name: K, css = '', text = '
   return el
 }
 
-export function formatPanel(options: readonly Option[], change: Change) {
+export function formatPanel(options: readonly Option[], change: Change, initial: Values = {}) {
   const root = node('div', 'format-panel')
-  const values = new Map(options.map(o => [o, o.initial]))
+  const values = new Map(options.map(o => [o, initial[o.key] ?? o.initial]))
   const templates = new Map(values)
   const advanced = node('input')
   advanced.type = 'checkbox'
@@ -55,8 +55,17 @@ export function formatPanel(options: readonly Option[], change: Change) {
   const header = node('div', 'format-header')
   const help = node('span')
   header.append(help, toggle)
-  const body = node('div')
-  root.append(header, body)
+  function folder(label: string, css: string) {
+    const section = node('details', 'panel-folder')
+    section.open = true
+    const content = node('div', css)
+    section.append(node('summary', '', label), content)
+    root.append(section)
+    return content
+  }
+  root.append(header)
+  const formats = folder('Name, path & clock', 'format-presets')
+  const table = folder('Surrounding text', 'format-table')
   const samples: (() => void)[] = []
   function example(part: string) {
     const key = examples[part]!
@@ -142,21 +151,22 @@ export function formatPanel(options: readonly Option[], change: Change) {
   function render() {
     samples.length = 0
     help.textContent = advanced.checked ? 'Edit Zsh expressions directly.' : 'Dots mark spaces. Edit the text on either side of each part.'
-    const formats = node('div', 'format-presets')
-    const table = node('div', 'format-table')
+    formats.replaceChildren()
     const heading = node('div', 'format-pair format-columns')
     heading.append(node('span', '', 'Part'), node('span', '', 'Before'), node('span', '', 'After'))
     if (!advanced.checked) heading.append(node('span', 'format-sample', 'Example'))
-    table.append(heading)
+    table.replaceChildren(heading)
     for (const option of options) {
       const key = option.key.slice('JOVIAL_AFFIXES['.length, -1)
       if (presets[key]) {
         const row = node('div', 'format-preset')
+        row.dataset.search = option.label + ' ' + option.key
         row.append(node('span', '', option.label), field(option, presets[key]))
         formats.append(row)
       } else if (key.endsWith('.prefix')) {
         const suffix = options.find(o => o.key === option.key.replace('.prefix]', '.suffix]'))!
         const row = node('div', 'format-pair')
+        row.dataset.search = [option.label, option.key, suffix.label, suffix.key].join(' ')
         const label = node('span', '', key === 'venv.prefix' ? 'Python venv' : option.label.replace(/ prefix$/, ''))
         row.append(label, field(option), field(suffix))
         if (!advanced.checked) {
@@ -174,7 +184,6 @@ export function formatPanel(options: readonly Option[], change: Change) {
         table.append(row)
       }
     }
-    body.replaceChildren(formats, table)
   }
   advanced.onchange = render
   render()

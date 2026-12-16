@@ -1,4 +1,4 @@
-import { validateOption, type Option } from './options.ts'
+import { validateOption, type Option, type Values } from './options.ts'
 import './symbols.css'
 
 const alternatives: Record<string, readonly string[]> = {
@@ -11,9 +11,10 @@ const alternatives: Record<string, readonly string[]> = {
   'git.dirty': ['✗', '▲', '±'],
 }
 
-function symbolRow(option: Option, change: (value: string) => void) {
+function symbolRow(option: Option, initial: string, change: (value: string) => void) {
   const row = document.createElement('div')
   row.className = 'symbol-row'
+  row.dataset.search = option.label + ' ' + option.key
   const label = document.createElement('label')
   label.textContent = option.label
   const choices = document.createElement('div')
@@ -71,21 +72,27 @@ function symbolRow(option: Option, change: (value: string) => void) {
   input.oninput = () => set(input.value)
   input.onfocus = () => input.select()
   reset.onclick = () => set(option.initial)
-  set(option.initial, false)
+  set(initial, false)
   row.append(label, choices, editor, reset, error)
   return row
 }
 
-export function symbolsPanel(options: readonly Option[], change: (option: Option, value: string) => void): HTMLElement {
+export function symbolsPanel(options: readonly Option[], change: (option: Option, value: string) => void, initial: Values = {}): HTMLElement {
   const panel = document.createElement('div')
   panel.className = 'symbols-panel'
-  for (const option of options) {
-    if (option === options[0] || option.key === 'JOVIAL_SYMBOL[arrow.git-clean]') {
-      const heading = document.createElement('h4')
-      heading.textContent = option === options[0] ? 'Prompt' : 'Git repository'
-      panel.append(heading)
+  for (const name of ['Prompt', 'Git repository']) {
+    const section = document.createElement('details')
+    section.className = 'panel-folder'
+    section.open = true
+    const heading = document.createElement('summary')
+    heading.textContent = name
+    section.append(heading)
+    for (const option of options) {
+      const git = option.key.includes('git')
+      if (git !== (name === 'Git repository')) continue
+      section.append(symbolRow(option, initial[option.key] ?? option.initial, value => change(option, value)))
     }
-    panel.append(symbolRow(option, value => change(option, value)))
+    panel.append(section)
   }
   return panel
 }

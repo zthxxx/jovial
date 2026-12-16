@@ -19,16 +19,19 @@ function tabs(list: HTMLElement, onSelect?: (id: string) => void) {
     onSelect?.(button.getAttribute('aria-controls')!)
   }
 
-  buttons.forEach((tab, i) => {
+  buttons.forEach(tab => {
     tab.onclick = () => select(tab)
     tab.onkeydown = event => {
-      const next = event.key === 'ArrowRight' ? (i + 1) % buttons.length
-        : event.key === 'ArrowLeft' ? (i + buttons.length - 1) % buttons.length
-          : event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : undefined
+      const enabled = buttons.filter(item => !item.disabled)
+      const i = enabled.indexOf(tab)
+      const vertical = list.getAttribute('aria-orientation') === 'vertical'
+      const next = event.key === (vertical ? 'ArrowDown' : 'ArrowRight') ? (i + 1) % enabled.length
+        : event.key === (vertical ? 'ArrowUp' : 'ArrowLeft') ? (i + enabled.length - 1) % enabled.length
+          : event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 : undefined
       if (next === undefined) return
       event.preventDefault()
-      select(buttons[next]!)
-      buttons[next]!.focus()
+      select(enabled[next]!)
+      enabled[next]!.focus()
     }
   })
   select(buttons[0]!)
@@ -38,7 +41,7 @@ export function setupGuide(restart: () => void) {
   const preview = setupPreview(restart)
   const code = document.getElementById('config-code')!
   const copyCode = document.querySelector<HTMLButtonElement>('[data-copy="config-code"]')!
-  const path = document.getElementById('preview-path')!
+  const path = document.querySelector<HTMLElement>('.custom-output .select-field')!
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
     enableCopy(button, document.getElementById(button.dataset.copy!)!)
   }
@@ -56,7 +59,12 @@ export function setupGuide(restart: () => void) {
     preview.update(values)
   })
   tabs(document.getElementById('methods')!)
-  tabs(document.getElementById('option-groups')!)
+  const sections = document.getElementById('option-groups')!
+  const rail = matchMedia('(min-width: 801px)')
+  const orient = () => sections.setAttribute('aria-orientation', rail.matches ? 'vertical' : 'horizontal')
+  rail.addEventListener('change', orient)
+  orient()
+  tabs(sections)
   tabs(document.getElementById('output-tabs')!, id => {
     path.hidden = id !== 'custom-terminal'
     copyCode.hidden = !path.hidden

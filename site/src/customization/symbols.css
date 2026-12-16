@@ -5,23 +5,6 @@
   color: var(--page-text);
   font-size: 13px;
 }
-.symbols-panel h4 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  height: 30px;
-  color: var(--page-muted);
-  font: 600 11px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: .09em;
-}
-.symbols-panel h4::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--rule);
-}
 .symbol-row {
   display: grid;
   grid-template-columns: minmax(112px, 26%) 1fr minmax(104px, 24%) 26px;

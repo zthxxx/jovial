@@ -201,6 +201,8 @@ Use your plugin manager’s update command for Zinit or Antigen. For Oh My Zsh o
 
 [Customize the prompt in your browser](https://jovial.zthxxx.me/#customization) and copy the generated settings from the `.zshrc` tab. Set `JOVIAL_THEME_MODE` before loading Jovial and place the other overrides after the theme loads.
 
+To edit an existing setup, choose **Import .zshrc** and paste your Jovial settings. Review the normalized code and skipped lines, then choose **Apply settings**. The editor reads supported assignments locally. It replaces the current preview settings and leaves your files untouched.
+
 These variables are designed for customization:
 - [`JOVIAL_THEME_MODE` / `JOVIAL_THEME_DETECT_TIMEOUT`](#automatic-light--dark-detection)
 - [`JOVIAL_SYMBOL`](#symbols)

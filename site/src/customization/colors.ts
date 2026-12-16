@@ -1,6 +1,6 @@
 import './colors.css'
 import { getColorScheme, terminalTheme } from '../theme.ts'
-import { type Option, type OptionGroup, validateOption } from './options.ts'
+import { type Option, type OptionGroup, type Values, validateOption } from './options.ts'
 
 const foreground = /%F\{([^}]*)\}/
 const ansi = [
@@ -33,16 +33,11 @@ const sections = [
   ['Time and text', ['time', 'elapsed', 'normal', 'conj.']],
 ] as const
 
-// One observer dispatches only to mounted panels, including after Reset all.
-new MutationObserver(() => {
-  for (const panel of document.querySelectorAll('.palette-editor')) panel.dispatchEvent(new Event('palettechange'))
-}).observe(document.documentElement, { attributeFilter: ['data-theme'] })
-
-export function colorsPanel(groups: readonly OptionGroup[], change: (option: Option, value: string) => void) {
+export function colorsPanel(groups: readonly OptionGroup[], change: (option: Option, value: string) => void, initial: Values = {}) {
   const palette = (id: string) => new Map(groups.find(group => group.id === id)!.options.map(option =>
     [option.key.split('[')[1]!.slice(0, -1), option]))
   const palettes = { dark: palette('dark'), light: palette('light'), shared: palette('shared') }
-  const values = new Map<Option, string>()
+  const values = new Map(groups.flatMap(group => group.options).map(o => [o, initial[o.key] ?? o.initial]))
   const read = (option: Option) => values.get(option) ?? option.initial
   let mode = getColorScheme()
   let advanced = false
@@ -50,22 +45,18 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
   panel.className = 'palette-editor'
   panel.innerHTML = `
     <div class="palette-tools">
-      <div role="group" aria-label="Palette to edit">
-        <button type="button" data-mode="dark">Dark</button>
-        <button type="button" data-mode="light">Light</button>
-      </div>
       <span>Link a color to use it in both themes.</span>
       <button type="button" class="palette-source">Zsh codes</button>
     </div>
     <div class="palette-sections"></div>`
   const source = panel.querySelector<HTMLButtonElement>('.palette-source')!
-  const buttons = panel.querySelectorAll<HTMLButtonElement>('[data-mode]')
 
   function colorRow(key: string) {
     const local = palettes[mode].get(key)!
     const shared = palettes.shared.get(key)!
     const row = document.createElement('div')
     row.className = 'palette-row'
+    row.dataset.search = [local.label, local.key, shared.key].join(' ')
     row.innerHTML = `
       <span></span>
       <div class="palette-value">
@@ -148,24 +139,29 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
     return row
   }
 
+  const folders = sections.map(([name, keys]) => {
+    const section = document.createElement('details')
+    section.className = 'panel-folder'
+    section.open = true
+    const title = document.createElement('summary')
+    title.textContent = name
+    panel.querySelector('.palette-sections')!.append(section)
+    return () => section.replaceChildren(title, ...keys.map(colorRow))
+  })
   function render() {
     panel.classList.toggle('codes', advanced)
     source.setAttribute('aria-pressed', String(advanced))
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode))
-    panel.querySelector('.palette-sections')!.replaceChildren(...sections.map(([name, keys]) => {
-      const section = document.createElement('div')
-      const title = document.createElement('h4')
-      title.textContent = name
-      section.append(title, ...keys.map(colorRow))
-      return section
-    }))
+    panel.querySelector('.palette-tools span')!.textContent = (mode === 'light' ? 'Light' : 'Dark') + ' palette · Link a color to use it in both themes.'
+    for (const refresh of folders) refresh()
   }
   source.onclick = () => { advanced = !advanced; render() }
-  for (const button of buttons) button.onclick = () => {
-    mode = button.dataset.mode === 'dark' ? 'dark' : 'light'
-    render()
-  }
-  panel.addEventListener('palettechange', () => { mode = getColorScheme(); render() })
   render()
-  return panel
+  return {
+    panel,
+    setMode(next: typeof mode) {
+      if (next === mode) return
+      mode = next
+      render()
+    },
+  }
 }

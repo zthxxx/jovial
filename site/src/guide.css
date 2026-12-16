@@ -20,7 +20,7 @@
   pointer-events: none;
   z-index: -1;
 }
-.install p, #customization > p, #settings p {
+.install p, #customization > p {
   font-size: 17px;
   color: var(--page-muted);
   margin: 14px 0 0;
@@ -50,16 +50,6 @@
   color: inherit;
   padding: 12px 0;
   font: 600 14px var(--mono);
-}
-.guide-tabs button[data-changed]::after {
-  content: '';
-  position: absolute;
-  right: -8px;
-  top: 12px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--page-accent);
 }
 .guide-tabs button[aria-selected=true] { color: var(--page-text); border-color: var(--page-accent); }
 .guide-tabs button:not(:disabled):hover { color: var(--page-accent); background: transparent; }
@@ -92,20 +82,52 @@
 [data-copy="agent-prompt"] { color: var(--page-accent); }
 #customization { border-bottom: 1px solid var(--guide-rule); }
 #customization > p strong { color: var(--page-text); font-family: var(--mono); }
-#settings p { margin: 16px 0; font-size: 14px; }
 .custom-output {
   --surface: var(--terminal-bg);
-  margin-top: 28px;
-  border: 1px solid var(--guide-rule);
-  border-radius: 10px;
+  border-top: 1px solid var(--guide-rule);
   overflow: hidden;
   background: var(--terminal-bg);
 }
 .custom-output .snippet-head { padding: 0 14px 0 20px; background: var(--terminal-bar); min-height: 50px; }
 #output-tabs { margin: 0; border: 0; flex-wrap: nowrap; }
 #output-tabs button { height: 50px; }
-#preview-path { max-width: 46%; }
-#custom-terminal, #config-panel { height: 216px; position: relative; }
+.custom-output .select-field { max-width: 46%; }
+.select-field {
+  position: relative;
+  color: var(--page-muted);
+}
+#customization .select-field select {
+  appearance: none;
+  width: 100%;
+  padding-inline: 12px 36px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 140ms, background-color 140ms;
+}
+.select-field::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+  transition: color 140ms, transform 140ms ease-out;
+}
+.select-field:is(:hover, :focus-within) { color: var(--page-accent); }
+#customization .select-field:is(:hover, :focus-within) select {
+  border-color: color-mix(in srgb, var(--page-accent) 58%, transparent);
+  background-color: var(--page-hover);
+}
+.select-field:has(select:open)::after { transform: translateY(-30%) rotate(225deg); }
+@media (forced-colors: active) {
+  #customization .select-field select { appearance: auto; }
+  .select-field::after { display: none; }
+}
+#custom-terminal, #config-panel { height: 174px; position: relative; }
 #custom-panels { position: absolute; inset: 6px 7px 8px 12px; }
 #custom-state { position: absolute; inset: auto 16px 12px; color: var(--terminal-fg); background: var(--terminal-bg); font: 13px/1.5 var(--mono); pointer-events: none; }
 #retry-preview { position: absolute; right: 12px; top: 12px; }
@@ -130,6 +152,7 @@
   .instructions pre { display: flex; flex-direction: column; padding: 14px; gap: 8px; }
   .copy-snippet { position: static; align-self: flex-end; }
   .custom-output .snippet-head { padding: 0 8px 0 12px; }
-  #preview-path { padding: 7px 2px; }
+  #customization .select-field select { padding-inline: 10px 29px; }
+  .select-field::after { right: 11px; }
   #config-panel { padding: 12px; }
 }

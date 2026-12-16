@@ -1,6 +1,7 @@
 import { defaultPresets, type TerminalPreset } from '../demos.ts'
 import { shellQuote, type Environment } from '../runtime.ts'
 import { TerminalTab } from '../terminal-tab.ts'
+import { terminalTheme } from '../theme.ts'
 import { previewConfig, type Values } from './options.ts'
 
 // A private ZDOTDIR puts overrides on the correct side of theme initialization.
@@ -27,11 +28,20 @@ function previewShell(preset: TerminalPreset, settings: Values) {
 }
 
 export function setupPreview(restart: () => void) {
+  const terminal = document.getElementById('custom-terminal')!
   const panels = document.querySelector<HTMLElement>('#custom-panels')!
   const state = document.querySelector<HTMLElement>('#custom-state')!
   const retry = document.querySelector<HTMLButtonElement>('#retry-preview')!
   const path = document.querySelector<HTMLSelectElement>('#preview-path')!
   for (const preset of defaultPresets) path.add(new Option(preset.label, preset.key))
+  const compact = matchMedia('(max-width: 540px)')
+  function updateLabels() {
+    defaultPresets.forEach((preset, index) => {
+      path.options[index]!.text = compact.matches ? preset.label.split('/').at(-1)! : preset.label
+    })
+  }
+  updateLabels()
+  compact.addEventListener('change', updateLabels)
 
   let environment: Promise<Environment> | undefined
   let settings: Values = {}
@@ -69,6 +79,9 @@ export function setupPreview(restart: () => void) {
       }
     }, previewShell(preset, settings))
     staging = tab
+    if (settings.JOVIAL_THEME_MODE) terminal.dataset.theme = settings.JOVIAL_THEME_MODE
+    else delete terminal.dataset.theme
+    tab.term.options.theme = terminalTheme(terminal)
     tab.panel.removeAttribute('role')
     tab.panel.removeAttribute('aria-labelledby')
     tab.panel.inert = true

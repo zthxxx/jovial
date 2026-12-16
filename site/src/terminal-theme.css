@@ -1,6 +1,6 @@
 /* Background and foreground follow terminal-glance/runtime/appearance.ts:
    https://github.com/zthxxx/slides/blob/4306a4552a174cd811f22a3421f41278214cef7f/present/terminal-glance/runtime/appearance.ts */
-:root, :root[data-theme='dark'] {
+:root, :root[data-theme='dark'], #custom-terminal[data-theme='dark'] {
   color-scheme: dark;
   --terminal-bg: #272936;
   --terminal-fg: #f8f8f2;
@@ -13,7 +13,7 @@
   --terminal-grip: #858da6;
   --terminal-divider: #4f5367;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'], #custom-terminal[data-theme='light'] {
   color-scheme: light;
   --terminal-bg: #f6f5f1;
   --terminal-fg: #292d3e;

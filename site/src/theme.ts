@@ -40,10 +40,10 @@ export function applyColorScheme(scheme: ColorScheme, remember = false) {
 // xterm@6.0.0 answers OSC 11 from its theme. Read the same background token that
 // paints the viewport so Jovial detects the displayed color, rather than a preset.
 // https://github.com/xtermjs/xterm.js/blob/6.0.0/src/browser/CoreBrowserTerminal.ts#L201
-export function terminalTheme(): ITheme {
-  const css = getComputedStyle(document.documentElement)
+export function terminalTheme(element = document.documentElement): ITheme {
+  const css = getComputedStyle(element)
   const value = (name: string) => css.getPropertyValue(name).trim()
-  const light = getColorScheme() === 'light'
+  const light = (element.dataset.theme ?? getColorScheme()) === 'light'
   return {
     background: value('--terminal-bg'), foreground: value('--terminal-fg'),
     cursor: value('--terminal-fg'), selectionBackground: value('--terminal-selection'),

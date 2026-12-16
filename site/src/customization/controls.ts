@@ -1,126 +1,90 @@
-import { groups, validateOption, type Option, type Values } from './options.ts'
-import { colorField } from './colors.ts'
+import { groups, type Option, type Values } from './options.ts'
+import { colorsPanel } from './colors.ts'
+import { formatPanel } from './format.ts'
 import { orderFields } from './order.ts'
+import { symbolsPanel } from './symbols.ts'
+import { getColorScheme } from '../theme.ts'
+import { setupImport } from './import-dialog.ts'
+import { setupFilter } from './filter.ts'
 import './controls.css'
 
-type Change = (value: string) => void
+const group = (id: string) => groups.find(entry => entry.id === id)!
+const prompt = group('prompt')
+const layout = prompt.options.filter(option => option.kind === 'list')
+const mode = prompt.options.find(option => option.key === 'JOVIAL_THEME_MODE')!
+const colors = ['dark', 'light', 'shared'].map(group)
 
-function button(action: string, text: string, onclick: () => void) {
-  const control = document.createElement('button')
-  control.type = 'button'
-  control.title = action
-  control.setAttribute('aria-label', action)
-  control.textContent = text
-  control.onclick = onclick
-  return control
-}
-
-function field(option: Option, change: Change) {
-  const row = document.createElement('div')
-  const label = document.createElement('label')
-  label.textContent = option.label
-  label.title = option.key
-  label.id = 'label-' + option.key
-  const reset = button('Reset ' + option.label, '↺', () => {
-    const replacement = field(option, change)
-    row.replaceWith(replacement)
-    replacement.querySelector<HTMLElement>('input, select')!.focus({ preventScroll: true })
-    change(option.initial)
-  })
-  reset.hidden = true
-  const heading = document.createElement('div')
-  heading.className = 'field-heading'
-  heading.append(label, reset)
-  row.append(heading)
-
-  const edit = (value: string) => {
-    reset.hidden = value === option.initial
-    change(value)
+function layoutPanel(initial: Values, change: (edits: Map<Option, string>) => void) {
+  const [order, priority, runtimes] = orderFields(layout, change, initial)
+  const panel = document.createElement('div')
+  panel.className = 'layout-panel'
+  function section(title: string, hint: string, ...rows: HTMLElement[]) {
+    const block = document.createElement('details')
+    block.className = 'panel-folder'
+    block.open = true
+    const heading = document.createElement('summary')
+    heading.textContent = title
+    const help = document.createElement('p')
+    help.textContent = hint
+    block.append(heading, help, ...rows)
+    panel.append(block)
   }
-  row.className = 'option'
-  const input = option.kind === 'select' ? document.createElement('select') : document.createElement('input')
-  input.id = 'option-' + option.key
-  input.name = option.key
-  input.setAttribute('aria-label', option.label)
-  label.htmlFor = input.id
-  if (input instanceof HTMLSelectElement) {
-    for (const item of option.choices!) input.add(new Option(item.label, item.value))
-  } else {
-    input.autocomplete = 'off'
-    input.spellcheck = false
-    input.maxLength = 128
-    if (option.initial === '') input.placeholder = option.kind === 'color' ? 'Inherit' : 'Empty'
-  }
-  input.value = option.initial
-  const error = document.createElement('small')
-  error.id = input.id + '-error'
-  error.setAttribute('role', 'alert')
-  input.setAttribute('aria-describedby', error.id)
-  input.oninput = () => {
-    const message = validateOption(option, input.value)
-    input.setAttribute('aria-invalid', String(!!message))
-    error.textContent = message ?? ''
-    if (!message) edit(input.value)
-    else reset.hidden = false
-  }
-  const control = document.createElement('div')
-  control.append(option.kind === 'color' ? colorField(input as HTMLInputElement) : input, error)
-  row.append(control)
-  return row
+  section('Prompt sections', 'Drag to reorder. Use the eye to hide a part. In narrow panes, priority runs from left to right.', order!, priority!)
+  section('Languages', 'Jovial shows the first runtime it detects in the current project.', runtimes!)
+  return panel
 }
 
 export function setupOptions(update: (values: Values) => void) {
-  const tabs = document.getElementById('option-groups')!
-  const settings = document.getElementById('settings')!
-  const reset = document.getElementById('reset-options') as HTMLButtonElement
+  const reset = document.querySelector<HTMLButtonElement>('#reset-options')!
+  const count = document.getElementById('edit-count')!
+  const modes = document.querySelectorAll<HTMLButtonElement>('.mode-picker button')
   const values: Record<string, string> = {}
-  function updateOverflow(fields: HTMLElement) {
-    fields.toggleAttribute('data-more', fields.scrollTop + fields.clientHeight < fields.scrollHeight - 1)
-  }
-  const size = new ResizeObserver(entries => {
-    for (const { target } of entries) updateOverflow(target as HTMLElement)
-  })
-  const renderers = groups.map(group => {
-    const tab = document.createElement('button')
-    tab.type = 'button'
-    tab.textContent = group.label
-    tab.setAttribute('role', 'tab')
-    const panel = document.createElement('div')
-    panel.id = 'options-' + group.id
-    tab.setAttribute('aria-controls', panel.id)
-    tabs.append(tab)
-    const hint = document.createElement('p')
-    hint.textContent = group.hint
-    const fields = document.createElement('div')
-    fields.className = 'fields'
-    fields.onscroll = () => updateOverflow(fields)
-    size.observe(fields)
-    panel.append(hint, fields)
-    settings.append(panel)
-    function change(edits: Map<Option, string>) {
-      for (const [option, value] of edits) {
-        if (value === option.initial) delete values[option.key]
-        else values[option.key] = value
-      }
-      tab.toggleAttribute('data-changed', group.options.some(entry => entry.key in values))
-      update(values)
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#option-groups button')]
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')!)!)
+  const clearFilter = setupFilter(tabs, panels)
+  const paletteMode = () => values[mode.key] === 'dark' ? 'dark' : values[mode.key] === 'light' ? 'light' : getColorScheme()
+  let palette: ReturnType<typeof colorsPanel>
+
+  function change(edits: Map<Option, string>) {
+    for (const [option, value] of edits) {
+      if (value === option.initial) delete values[option.key]
+      else values[option.key] = value
     }
-    return () => {
-      const inputs = group.options.filter(option => option.kind !== 'list')
-      const lists = group.options.filter(option => option.kind === 'list')
-      fields.replaceChildren(
-        ...inputs.map(option => field(option, value => change(new Map([[option, value]])))),
-        ...orderFields(lists, change),
-      )
-      fields.scrollTop = 0
-      tab.removeAttribute('data-changed')
+    const n = Object.keys(values).length
+    count.textContent = n ? n + (n === 1 ? ' change' : ' changes') : ''
+    reset.disabled = n === 0
+    for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === (values[mode.key] ?? mode.initial)))
+    for (const tab of tabs) {
+      const id = tab.getAttribute('aria-controls')!.slice('options-'.length)
+      const sections = id === 'colors' ? colors : [group(id)]
+      const changed = sections.some(section => section.options.some(option => option !== mode && option.key in values))
+      tab.toggleAttribute('data-changed', changed)
     }
-  })
-  const initialize = () => {
-    for (const key of Object.keys(values)) delete values[key]
-    for (const render of renderers) render()
+    palette.setMode(paletteMode())
     update(values)
   }
-  reset.onclick = initialize
+
+  const edit = (option: Option, value: string) => change(new Map([[option, value]]))
+  function initialize(initial: Values = {}) {
+    for (const key of Object.keys(values)) delete values[key]
+    for (const section of groups) {
+      for (const option of section.options) {
+        const value = initial[option.key]
+        if (value !== undefined && value !== option.initial) values[option.key] = value
+      }
+    }
+    palette = colorsPanel(colors, edit, initial)
+    document.getElementById('options-prompt')!.replaceChildren(layoutPanel(initial, change))
+    document.getElementById('options-symbols')!.replaceChildren(symbolsPanel(group('symbols').options, edit, initial))
+    document.getElementById('options-affixes')!.replaceChildren(formatPanel(group('affixes').options, edit, initial))
+    document.getElementById('options-colors')!.replaceChildren(palette.panel)
+    for (const panel of panels) panel.scrollTop = 0
+    clearFilter()
+    change(new Map())
+  }
+  for (const button of modes) button.onclick = () => edit(mode, button.dataset.mode!)
+  new MutationObserver(() => palette.setMode(paletteMode())).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+  reset.onclick = () => initialize()
+  setupImport(initialize)
   initialize()
 }
