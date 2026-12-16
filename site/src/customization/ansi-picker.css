@@ -1,0 +1,90 @@
+.ansi-picker {
+  --line: color-mix(in srgb, var(--page-muted) 24%, transparent);
+  width: min(430px, calc(100vw - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 20px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--page-text);
+  background: var(--page-surface);
+  box-shadow: 0 16px 56px #0004, 0 4px 12px #0002;
+  font-size: 13px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ansi-picker::backdrop { background: #02071133; }
+.ansi-body header, .ansi-body output, .ansi-colors section > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ansi-body header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  min-height: 44px;
+  padding: 0 9px 0 14px;
+  background: var(--page-surface);
+  border-bottom: 1px solid var(--line);
+}
+.ansi-body header strong { margin-right: auto; }
+.ansi-body header button { padding: 0; width: 26px; height: 26px; color: var(--page-muted); font-size: 19px; border-radius: 5px; }
+.ansi-body output { font: 12px var(--mono); color: var(--page-muted); }
+.ansi-body output i { width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+.ansi-body output b { color: var(--page-text); }
+.ansi-colors { padding: 0 14px 14px; }
+.ansi-colors section > :first-child {
+  justify-content: space-between;
+  padding: 11px 0 7px;
+  font-weight: 550;
+}
+.ansi-colors section span { font: 11px var(--mono); color: var(--page-muted); }
+.ansi-grid, .ansi-grid > div {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 2px;
+}
+.ansi-grid:has(div) { gap: 6px; }
+.ansi-grid > div { --columns: 6; }
+.ansi-grid button {
+  padding: 0;
+  min-height: 21px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #8882;
+  scroll-margin-block: 54px 10px;
+}
+.ansi-grid button[aria-pressed=true]::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #141823;
+}
+.ansi-grid button:is(:hover, :focus-visible) {
+  position: relative;
+  z-index: 1;
+  outline: 1px solid white;
+  outline-offset: 0;
+  box-shadow: 0 0 0 2px #141823;
+  transform: scale(1.15);
+}
+.ansi-custom {
+  width: 100%;
+  min-height: 39px;
+  color: var(--page-accent);
+  border-top: 1px solid var(--line);
+  font-weight: 550;
+}
+@media (max-width: 390px) {
+  .ansi-colors { padding: 0 10px 12px; }
+  .ansi-body header { padding-left: 10px; }
+  .ansi-body output { font-size: 11px; gap: 5px; }
+  .ansi-grid:has(div) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ansi-grid button { min-height: clamp(19px, 4dvh - 8px, 24px); }
+  .ansi-colors section:last-child .ansi-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
