@@ -57,10 +57,11 @@ tasks:
       - python3 dev/integration/session-test.py jovial.zsh-theme
 
   e2e:
-    desc: 'run the shell and installer suites in isolated Docker containers'
+    desc: 'run the shell, installer and site suites in isolated Docker containers'
     cmds:
       - docker compose -f dev/e2e/compose.yaml run --build --rm check
       - task: e2e:installer
+      - docker compose -f dev/e2e/compose.yaml run --rm installer bun test site/src
 
   e2e:installer:
     desc: 'test installer.sh with Oh My Zsh, Zinit, Antigen and plain Zsh in Docker'

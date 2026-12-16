@@ -39,6 +39,9 @@ The browser must support WebAssembly JSPI. The page checks support before downlo
 | `src/runtime.ts` | Shared kernel lifecycle and independent guest PTYs |
 | `src/runtime/` | Worker protocol, image manifest, disk reads and download cache |
 | `src/showcase.ts` | On-demand examples and zoom controls |
+| `src/guide.ts` | Installation snippets and customization tabs |
+| `src/customization/options.ts` | Settings, validation and the assignments shared by the live preview and .zshrc |
+| `src/customization/preview.ts` | Isolated preview shells in the existing Linux guest |
 | `scripts/pack.ts` | Content-addressed disk chunks and boot bundles |
 | `src/shell-ready.ts` | First-prompt handshake with the guest shell |
 | `src/terminal.ts` | Terminal font loading and character metrics |
@@ -54,6 +57,10 @@ The browser must support WebAssembly JSPI. The page checks support before downlo
 | `.cache/` | Local source cache and complete build logs |
 
 `public/runtime/`, `public/fonts/`, `.cache/` and `dist/` are ignored by Git. CI prepares a new image for each source build.
+
+Run `bun test site/src` from the repository root with Zsh installed. When changing a configurable default in `jovial.zsh-theme`, update the matching field in `src/customization/options.ts`. The tests load the real theme to check defaults and evaluate the generated assignments before and after sourcing it.
+
+The customizer starts a separate interactive shell when the preview comes into view. Changing settings starts a fresh preview using a temporary `ZDOTDIR` and leaves the four project tabs alone. The previous prompt stays visible until the new one is painted. The preview loads the theme directly from the image’s Zinit checkout.
 
 The loading screen stays visible until Zsh has drawn its first prompt and xterm has processed the shell's readiness signal. Hack Nerd Font Mono is loaded before measuring the terminal, with a line height of 1 to keep the prompt's box-drawing lines connected. Font preparation runs automatically for development and website builds.
 

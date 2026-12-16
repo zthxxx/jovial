@@ -119,7 +119,7 @@ For `conda` (miniconda), you need set `conda config --set changeps1 false` to av
 
 ## Plugins Integration
 
-> These integrated plugins below will be auto-setup by the install script. You can see the `install.zsh-plugins` function in [installer.sh](https://github.com/zthxxx/jovial/blob/master/installer.sh)
+Jovial works on its own. For a fuller shell setup, see the [Zinit](./examples/zinit.zshrc) and [Antigen](./examples/antigen.zshrc) examples.
 
 - **[jovial](https://github.com/zthxxx/jovial/blob/master/jovial.plugin.zsh)**: Jovial plugin defines some utility functions and aliases. You can see them in [jovial.plugin.zsh](https://github.com/zthxxx/jovial/blob/master/jovial.plugin.zsh)
 - **[git](https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/git)**: Short aliases for commonly used commands
@@ -133,203 +133,84 @@ For `conda` (miniconda), you need set `conda config --set changeps1 false` to av
 
 ## Install
 
-> **Requirements**: zsh **`5.3+`** (released 2016) — relies on the builtin `add-zle-hook-widget`
+Copy this request into your coding agent:
 
-Just run the simple one-line install command:
+> Read https://github.com/zthxxx/jovial/blob/master/README.md and install the Jovial Zsh theme using the method that fits my current setup. Keep my existing plugins and settings.
+
+To install it yourself, choose **one** method below. Jovial needs **Zsh 5.3 or newer**. Open a new Zsh session after installation.
+
+### installer.sh
+
+Run this in your own account with Bash, curl, and Git installed.
 
 ```bash
-curl -sSL https://github.com/zthxxx/jovial/raw/master/installer.sh | sudo -E bash -s ${USER:=`whoami`}
+curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/installer.sh | bash
 ```
 
-> **Note**: The install script is designed to be **"Idempotent"**, so you can safely execute it multiple times.
+The [installer](./installer.sh) reads `${ZDOTDIR:-$HOME}/.zshrc` and adapts to your setup.
 
+- **Oh My Zsh** — installs the theme and companion plugin in your custom directory, selects Jovial and preserves your plugin list.
+- **Zinit or Antigen** — adds the declarations for your manager to load on the next start.
+- **Plain Zsh** — installs the theme under `~/.config/jovial/` and sources it from your startup file.
 
-> **Tips**: You may want to use some **http proxy**. Just export proxy variables before running the install command,
->
-> 　　like: `export all_proxy=http://127.0.0.1:1086`
->
-> 　　(it's equal to `export http_proxy=http://127.0.0.1:1086 http_proxys=http://127.0.0.1:1086`)
-
-
-Here is what the install command and script do:
-
-- Explain the command:
-  - **`sudo`**: Ensures the script runs with access to install packages and change the default login shell
-  - **`-E`**: Passes through environment variables while using sudo, to receive variables like `http_proxy`
-  - **`-s $USER`**: Passes the parameters to the script, which is the real target user for installation
-
-- The script performs these steps:
-  - If **`zsh`** or **`oh-my-zsh`** is not found, it will install them
-  - Changes the default login shell to **`zsh`**
-  - Downloads the **jovial** theme/plugin files in the **oh-my-zsh** custom folder
-  - Installs [**integrated plugins**](#plugins-integration) via the local package manager
-  - Automatically **rewrites** the `ZSH_THEME` and `plugins` variables in the user's **`.zshrc`**
-
-
-<br />
-
+The installer backs up an existing startup file before editing it. Running it again keeps a single Jovial entry. If it cannot safely edit the file, it stops and prints instructions for a manual installation. Your login shell and other packages stay unchanged.
 
 ### Install with [Zinit](https://github.com/zdharma-continuum/zinit)
 
-[Zinit](https://github.com/zdharma-continuum/zinit) is a _**fast plugin manager**_ for zsh with simple **declarative configuration**.
-
-Install Jovial and its plugins with **just a single line** in your `.zshrc`:
+Add this to your `.zshrc` after loading Zinit. Remove any previous theme declaration.
 
 ```zsh
 zinit light-mode depth=1 multisrc='*.plugin.zsh' for zthxxx/jovial
 ```
 
-See the full out-of-the-box Zinit config here:
-
-https://github.com/zthxxx/jovial/blob/master/examples/zinit.zshrc
- 
-
-Use this example `.zshrc` as a starter:
-
-```bash
-curl -SL https://github.com/zthxxx/jovial/raw/master/examples/zinit.zshrc -o ~/.zshrc
-```
-
+See the [complete Zinit example](./examples/zinit.zshrc) for optional plugins.
 
 ### Install with [Antigen](https://github.com/zsh-users/antigen)
 
-[Antigen](https://github.com/zsh-users/antigen) is a _**theme/plugin manager for zsh**_ that uses simple **declarative configuration**.
-
-With Antigen, installing Jovial **without sudo permission** is easy. 
-
-Just download Antigen and **copy** the example below into your **`~/.zshrc`**,
-reload zsh, and Antigen will automatically download everything only during initialization.
-
-Download Antigen:
-
-```bash
-mkdir -p ~/.antigen && curl -SL https://github.com/zsh-users/antigen/raw/develop/bin/antigen.zsh -o ~/.antigen/antigen.zsh
-```
-
-Example for **`~/.zshrc`** with Antigen:
-
-> You can manually copy this below into your `~/.zshrc` file, or use the command to download and append:
->
-> `curl -SL https://github.com/zthxxx/jovial/raw/master/examples/antigen.zshrc >> ~/.zshrc`
-
+Replace your theme declaration with these lines **before** the existing `antigen apply` in your `.zshrc`.
 
 ```zsh
-# ~/.zshrc
-
-# [Antigen](https://github.com/zsh-users/antigen), 
-# a theme/plugin manager for zsh that uses simple declarative configuration.
-
-# Load Antigen
-source ~/.antigen/antigen.zsh
-
-# Basic recommended for Antigen
-antigen use oh-my-zsh
-antigen bundle git
-antigen bundle zoxide
-antigen bundle colored-man-pages
-antigen bundle zsh-users/zsh-completions
-antigen bundle zsh-users/zsh-autosuggestions
-antigen bundle zsh-users/zsh-syntax-highlighting
-
-# Load the Jovial theme and plugins
 antigen theme zthxxx/jovial
 antigen bundle zthxxx/jovial
-antigen bundle zthxxx/zsh-history-enquirer
-
-
-# Any other plugins need to be set before `antigen apply`
-
-# After all, tell Antigen that you're done, then Antigen will start
-antigen apply
-
 ```
 
+See the [complete Antigen example](./examples/antigen.zshrc) for setup and plugin order.
 
-Then reload zsh to load Antigen with the Jovial theme:
+### Plain Zsh without Oh My Zsh
+
+Download the theme once in your terminal.
 
 ```bash
-exec zsh -il
+mkdir -p "$HOME/.config/jovial"
+curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-theme -o "$HOME/.config/jovial/jovial.zsh-theme"
 ```
 
-
-Note that you also need to manually install other plugin bin files like:
-
-```bash
-sudo apt install -y zoxide terminal-notifier source-highlight
-```
-
-
-### Install with Fig
-
-[Fig](https://fig.io) adds apps, shortcuts, and autocomplete to your existing terminal.
-
-Install the `jovial` theme in just one click.
-
-<a href="https://fig.io/plugins/other/jovial_zthxxx" target="_blank"><img src="https://fig.io/badges/install-with-fig.svg" /></a>
-
-
-### Manually Install Without oh-my-zsh
-
-First, you need to download the [jovial.zsh-theme](https://github.com/zthxxx/jovial/blob/master/jovial.zsh-theme) file manually. For example, using `curl`:
-
-```bash
-curl -sSL "https://github.com/zthxxx/jovial/raw/master/jovial.zsh-theme" -o ~/.config/jovial.zsh-theme
-```
-
-Then, add these zsh settings in your `~/.zshrc` and load the theme file:
+Then add this line to your `.zshrc`.
 
 ```zsh
-# ~/.zshrc
-
-source ~/.config/jovial.zsh-theme
-```
-
-Finally, don't forget to change the default login shell to `zsh`. You can use the `chsh` command:
-
-```zsh
-sudo chsh -s `command -v zsh` $USER
+source "$HOME/.config/jovial/jovial.zsh-theme"
 ```
 
 ### Upgrade
 
-
-#### Using Antigen
-
-With Antigen, it's simple to update the `jovial` theme by using `antigen update`:
-
-```bash
-antigen update zthxxx/jovial
-```
-
-Note that this ONLY updates the `jovial` theme, without any other plugins.
-
-To update other plugins, you need to use the `antigen update` command on the other plugin names again.
-
-#### Using the Install Script
-
-Since the install script is designed to be **"Idempotent"**, if you want to upgrade the Jovial theme, run the install command again.
-
-If you want to upgrade manually without the install command, just download and override the `jovial.zsh-theme` file again.
-
-Changelogs can be found in [CHANGELOG.md](./CHANGELOG.md), and the current version you are using can be seen by running `echo ${JOVIAL_VERSION}`.
-
-> NOTE: Pay attention to the [tips for Migration / Breaking Changes](#migration)
+Use your plugin manager’s update command for Zinit or Antigen. For Oh My Zsh or plain Zsh, rerun the installer or repeat the manual download. Check the installed version with `echo "$JOVIAL_VERSION"` and see the [changelog](./CHANGELOG.md) and [migration notes](#migration).
 
 <br />
 
 ## Customization
 
-All the elements / symbols / colors can be easily customized by overriding theme variables in `~/.zshrc`
+[Customize the prompt in your browser](https://jovial.zthxxx.me/#customization) and copy the generated settings from the `.zshrc` tab. Set `JOVIAL_THEME_MODE` before loading Jovial and place the other overrides after the theme loads.
 
 These variables are designed for customization:
-- [`JOVIAL_THEME_MODE`](#automatic-light--dark-detection)
+- [`JOVIAL_THEME_MODE` / `JOVIAL_THEME_DETECT_TIMEOUT`](#automatic-light--dark-detection)
 - [`JOVIAL_SYMBOL`](#symbols)
 - [`JOVIAL_PALETTE` / `JOVIAL_PALETTE_DARK` / `JOVIAL_PALETTE_LIGHT`](#colors)
 - [`JOVIAL_PROMPT_ORDER`](#order-of-parts)
 - [`JOVIAL_PROMPT_PRIORITY`](#priority-of-parts)
 - [`JOVIAL_AFFIXES`](#affixes)
 - [`JOVIAL_EXEC_THRESHOLD_SECONDS`](#execute-elapsed)
-- [`JOVIAL_DEV_ENV_DETECT_FUNCS`](#detect-development-env)
+- [`JOVIAL_DEV_ENV_DETECT_FUNCS`](#detect-development-environment)
+- `DISABLE_UNTRACKED_FILES_DIRTY=true` ignores untracked files when checking Git status.
 
 
 You can find their default values in [jovial.zsh-theme](https://github.com/zthxxx/jovial/blob/master/jovial.zsh-theme) (`~/.oh-my-zsh/custom/themes/jovial.zsh-theme`)
@@ -626,8 +507,8 @@ JOVIAL_AFFIXES=(
     git-info.prefix        ' ${JOVIAL_PALETTE[conj.]}on ${JOVIAL_PALETTE[normal]}('
     git-info.suffix        '${JOVIAL_PALETTE[normal]})'
 
-    venv.prefix            '${JOVIAL_PALETTE[normal]}('
-    venv.suffix            '${JOVIAL_PALETTE[normal]}) '
+    venv.prefix            ' ${JOVIAL_PALETTE[normal]}('
+    venv.suffix            '${JOVIAL_PALETTE[normal]})'
 
     exec-elapsed.prefix    ' ${JOVIAL_PALETTE[elapsed]}~'
     exec-elapsed.suffix    ' '

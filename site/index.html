@@ -24,7 +24,7 @@
       <header class="header">
         <a class="brand" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32"><use href="/favicon.svg#mark" /></svg>jovial</a>
         <nav class="page-nav" aria-label="Project">
-          <a class="install-link" href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install</a>
+          <a class="install-link" href="#install">Install</a>
           <a id="github-link" class="github-link" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub">
             <!-- GitHub mark: primer/octicons@68ec2de8, icons/mark-github-24.svg (MIT). -->
             <svg class="github-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943" /></svg>
@@ -137,10 +137,73 @@
             </div>
           </article>
         </section>
-        <section class="install" aria-labelledby="install-title">
-          <canvas aria-hidden="true"></canvas>
-          <h2 id="install-title">Make Jovial yours.</h2>
-          <a href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install Jovial <span aria-hidden="true">↗</span></a>
+        <section id="install" class="install" aria-labelledby="install-title">
+          <div class="install-intro">
+            <h2 id="install-title">Install<span>.</span></h2>
+            <p>Ask your coding agent, or choose one method for your shell. You’ll need Zsh 5.3 or newer.</p>
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <div class="instructions">
+            <div class="agent-request">
+              <div class="snippet-head">
+                <h3>Ask your agent</h3>
+                <button type="button" data-copy="agent-prompt">Copy prompt</button>
+              </div>
+              <p id="agent-prompt">Read https://github.com/zthxxx/jovial/blob/master/README.md and install the Jovial Zsh theme using the method that fits my current setup. Keep my existing plugins and settings.</p>
+            </div>
+            <div class="guide-tabs" id="methods" role="tablist" aria-label="Install method">
+              <button type="button" role="tab" aria-controls="installer">installer.sh</button>
+              <button type="button" role="tab" aria-controls="zinit">Zinit</button>
+              <button type="button" role="tab" aria-controls="antigen">Antigen</button>
+              <button type="button" role="tab" aria-controls="plain">Plain Zsh</button>
+            </div>
+            <div id="installer">
+              <p>Run in your terminal with Bash, curl and Git. The <a href="https://github.com/zthxxx/jovial/blob/master/installer.sh">installer</a> detects Oh My Zsh, Zinit, Antigen or plain Zsh. It backs up your existing .zshrc before editing and gives manual steps if it can’t safely update it.</p>
+              <pre><code>curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/installer.sh | bash</code></pre>
+            </div>
+            <div id="zinit">
+              <p>Add this to your .zshrc after loading Zinit, replacing your current theme. <a href="https://github.com/zthxxx/jovial/blob/master/examples/zinit.zshrc">Full example ↗</a></p>
+              <pre><code>zinit light-mode depth=1 multisrc='*.plugin.zsh' for zthxxx/jovial</code></pre>
+            </div>
+            <div id="antigen">
+              <p>Replace your theme declaration with these lines before <code>antigen apply</code> in your .zshrc. <a href="https://github.com/zthxxx/jovial/blob/master/examples/antigen.zshrc">Full example ↗</a></p>
+              <pre><code>antigen theme zthxxx/jovial
+antigen bundle zthxxx/jovial</code></pre>
+            </div>
+            <div id="plain">
+              <p>Download the theme once in your terminal. No framework required.</p>
+              <pre><code>mkdir -p "$HOME/.config/jovial"
+curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-theme -o "$HOME/.config/jovial/jovial.zsh-theme"</code></pre>
+              <p>Then add this line to your .zshrc.</p>
+              <pre><code>source "$HOME/.config/jovial/jovial.zsh-theme"</code></pre>
+            </div>
+            <p class="after-install">Open a new Zsh session to load Jovial. <a href="#customization">Customize your prompt ↓</a></p>
+          </div>
+        </section>
+        <section id="customization" aria-labelledby="custom-title">
+          <div class="snippet-head">
+            <h2 id="custom-title">Customization<span>.</span></h2>
+            <button id="reset-options" type="button">Reset all</button>
+          </div>
+          <p>Each edit starts a fresh preview shell. Choose a project to see Git and language details, then copy your settings from <strong>.zshrc</strong>.</p>
+          <div id="option-groups" class="guide-tabs" role="tablist" aria-label="Customize Jovial"></div>
+          <div id="settings"></div>
+          <div class="custom-output">
+            <div class="snippet-head">
+              <div class="guide-tabs" id="output-tabs" role="tablist" aria-label="Customization output">
+                <button type="button" role="tab" aria-controls="custom-terminal">Terminal</button>
+                <button type="button" role="tab" aria-controls="config-panel">.zshrc</button>
+              </div>
+              <select id="preview-path" aria-label="Preview directory"></select>
+              <button type="button" data-copy="config-code" hidden>Copy code</button>
+            </div>
+            <div id="custom-terminal">
+              <div id="custom-panels"></div>
+              <div id="custom-state" role="status">Loading preview…</div>
+              <button id="retry-preview" type="button" hidden>Restart preview</button>
+            </div>
+            <pre id="config-panel"><code id="config-code"></code></pre>
+          </div>
         </section>
         <dialog id="viewer" aria-label="Prompt example">
           <div class="viewer-controls">

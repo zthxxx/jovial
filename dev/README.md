@@ -9,7 +9,8 @@ local shell, the docker e2e container, and GitHub CI
 ```sh
 task            # list all tasks
 task test       # lint + unit + pty + integration, all local, no docker
-task e2e        # the same `task test` inside an isolated docker container
+task e2e        # isolated shell, installer and site suites
+task e2e:installer  # installer suite only
 task preview    # render the vhs previews (light / dark / detect)
 task bench      # time 10 prompt renders of the working tree
 task dev:link   # symlink the working tree into the host zinit / oh-my-zsh
@@ -82,6 +83,10 @@ slim container (zsh + python3 + go-task), fully isolated from the host:
 - the repo is mounted **read-only**: tests can't touch the working tree
 - `network_mode: none`: nothing can leave the container at run time
 - fresh container HOME / tmp: no interference from — or with — the host shell
+
+`task e2e` also runs `task e2e:installer`. The installer suite starts real Zsh sessions with Oh My Zsh, Zinit, Antigen and plain startup files. It checks repeat installs, backups and cases where the original configuration must stay untouched.
+
+The same container runs `bun test site/src` to compare the customizer with the theme loaded by Zsh and the installation snippets with the README.
 
 ## Preview rendering (`task preview`)
 

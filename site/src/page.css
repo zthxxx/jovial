@@ -112,35 +112,6 @@ html { scroll-padding-top: 62px; }
 .demos button:not(:disabled):hover { border-color: var(--page-accent); color: var(--page-accent); }
 .demo-name::after { content: ' ↵'; color: var(--page-accent); }
 .workspace { box-shadow: 0 24px 90px -40px #02040e88; outline: 1px solid color-mix(in srgb, var(--page-muted) 26%, transparent); }
-.install {
-  position: relative;
-  isolation: isolate;
-  padding: clamp(62px, 7vw, 100px) 0;
-  margin-top: 36px;
-  border-block: 1px solid color-mix(in srgb, var(--page-muted) 22%, transparent);
-}
-.install canvas {
-  position: absolute;
-  pointer-events: none;
-  inset: 0 auto 0 36%;
-  width: 84%;
-  height: 100%;
-  mask-image: linear-gradient(90deg, transparent, black 34% 82%, transparent);
-  transform: scaleX(-1);
-  z-index: -1;
-}
-.install a {
-  display: inline-flex;
-  align-items: center;
-  gap: 20px;
-  margin-top: 26px;
-  padding: 13px 20px;
-  background: var(--page-accent);
-  color: var(--page-bg);
-  font: 700 15px var(--mono);
-  border-radius: 7px;
-}
-.install a:hover { text-decoration: none; color: var(--page-bg); background: var(--page-text); }
 .page-footer p { margin: 0; display: flex; align-items: center; gap: 6px; }
 .page-footer svg { width: 22px; height: 22px; color: var(--page-accent); }
 .page-footer a { text-underline-offset: 4px; }
@@ -259,8 +230,6 @@ body::after {
   .demos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px; }
   .demos button { min-height: 42px; font-size: 12px; padding: 8px 4px; }
   .page-footer { padding-bottom: 32px; }
-  .install canvas { left: 42%; top: 25%; height: 75%; width: 95%; }
-  .install h2 { max-width: 7em; }
 }
 @media (max-width: 365px) {
   .page-nav { gap: 7px; }

@@ -12,11 +12,13 @@ import { BootScreen } from './boot-progress.ts'
 import { applyColorScheme, getColorScheme, restoreColorScheme } from './theme.ts'
 import { loadGitHubStars } from './github.ts'
 import { setupShowcase } from './showcase.ts'
+import { setupGuide } from './guide.ts'
 import { drawWave } from './wave.ts'
 
 restoreColorScheme()
 void loadGitHubStars()
 setupShowcase()
+const preview = setupGuide(() => { void start(false) })
 document.querySelectorAll<HTMLCanvasElement>('#wave, .install canvas').forEach(drawWave)
 
 const header = document.querySelector<HTMLElement>('.header')!
@@ -218,7 +220,7 @@ async function start(focusTerminal = true) {
   retry.hidden = true
   status.textContent = 'Starting Linux'
   for (const button of document.querySelectorAll<HTMLButtonElement>('#demos button, [data-key]')) button.disabled = true
-  await Promise.all(previous.map((entry) => entry.tab.dispose()))
+  await Promise.all([preview.disconnect(), ...previous.map((entry) => entry.tab.dispose())])
   await previousEnvironment?.close()
   if (generation !== current) return
   tabList.replaceChildren()
@@ -262,6 +264,7 @@ async function start(focusTerminal = true) {
     environmentError = error instanceof Error ? error.message : String(error)
     updateControls()
   })
+  preview.connect(environmentReady)
   for (const preset of defaultPresets) create(preset)
   add.disabled = false
   reset.disabled = false

@@ -2,7 +2,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { terminalOptions } from './terminal.ts'
 import { waitForShellPrompt, waitForTerminalPaint } from './shell-ready.ts'
-import type { Environment, Session } from './runtime.ts'
+import type { Environment, Session, SessionOptions } from './runtime.ts'
 import type { TerminalPreset } from './demos.ts'
 import { terminalTheme } from './theme.ts'
 
@@ -22,13 +22,14 @@ export class TerminalTab {
   private session?: Session
   private output?: Promise<void>
   private starting?: Promise<void>
-  private focusRequested = false
+  private focusFrom: Element | null = null
 
   constructor(
-    readonly id: number,
+    readonly id: number | string,
     readonly preset: TerminalPreset,
     private readonly environment: Promise<Environment>,
     private readonly onChange: () => void,
+    private readonly command?: Pick<SessionOptions, 'file' | 'args'>,
   ) {
     this.panel.className = 'terminal-panel'
     this.panel.id = `terminal-panel-${id}`
@@ -43,14 +44,14 @@ export class TerminalTab {
   }
 
   show(focus = true) {
-    this.focusRequested = focus
+    this.focusFrom = focus ? document.activeElement : null
     this.panel.hidden = false
     this.resize()
     this.starting ??= this.start()
     if (focus && this.state === 'ready') this.term.focus()
   }
 
-  hide() { this.focusRequested = false; this.panel.hidden = true }
+  hide() { this.focusFrom = null; this.panel.hidden = true }
 
   resize() {
     if (!this.panel.hidden && this.term.element) this.fit.fit()
@@ -89,7 +90,7 @@ export class TerminalTab {
       timer = setTimeout(() => this.fail(new Error('Zsh took too long to open. Try again.')), 90_000)
       const prompt = waitForShellPrompt(this.term, signal)
       await Promise.all([prompt, environment.openSession({
-        cols: this.term.cols, rows: this.term.rows, signal, cwd: this.preset.path,
+        cols: this.term.cols, rows: this.term.rows, signal, cwd: this.preset.path, ...this.command,
       }).then(async (session) => {
         if (signal.aborted) { await session.close(); return }
         this.session = session
@@ -102,7 +103,7 @@ export class TerminalTab {
       signal.throwIfAborted()
       this.state = 'ready'
       environment.warmDisk()
-      if (!this.panel.hidden && this.focusRequested) this.term.focus()
+      if (!this.panel.hidden && this.focusFrom && document.activeElement === this.focusFrom) this.term.focus()
       this.onChange()
     } catch (error) {
       this.fail(error)

@@ -36,7 +36,7 @@ export interface Environment {
 
 export type StartOptions = SessionOptions & EnvironmentOptions
 
-const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
+export const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
 
 declare const __KERNEL_WASM_BYTES__: number
 // unkernel@0.3.0 LoadOptions.smp patches the bytes before compiling, so the two modules differ.

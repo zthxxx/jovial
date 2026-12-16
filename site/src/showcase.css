@@ -2,14 +2,14 @@
   --rule: color-mix(in srgb, var(--page-muted) 22%, transparent);
   margin-top: clamp(74px, 7vw, 104px);
 }
-.showcase h2, .install h2 {
+.showcase h2, .install h2, #custom-title {
   font-size: clamp(36px, 4.6vw, 64px);
   letter-spacing: -.05em;
   line-height: 1.1;
   margin: 0;
 }
 .showcase h2 { margin-bottom: 34px; }
-.showcase h2 span { color: var(--page-accent); }
+:is(#showcase-title, #install-title, #custom-title) span { color: var(--page-accent); }
 .showcase article {
   --ink: var(--page-accent);
   position: relative;
