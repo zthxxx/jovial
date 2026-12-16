@@ -1,0 +1,7 @@
+.zsh-comment { color: var(--terminal-faint); }
+.zsh-command { color: light-dark(#35632b, #b9e88c); }
+.zsh-variable { color: light-dark(#146d78, #86e8f4); }
+.zsh-key, .zsh-flag { color: light-dark(#225c9a, #a6c9ff); }
+.zsh-string { color: light-dark(#835711, #ffdb91); }
+.zsh-value, .zsh-path { color: light-dark(#80449a, #e6bcf7); }
+.zsh-operator { color: var(--terminal-muted); }
