@@ -91,25 +91,44 @@ top_level() {
 }
 
 literal_path() {
-    local value=${(Q)1}
+    # Tildes only expand outside quotes. Single quotes also suppress variables.
+    # Check the original token before removing quotes so these cases stay distinct.
+    local value=$1
+    local invalid="Use a literal absolute path or an unquoted ~/ path on line $i."
+    case $value in
+        \"*\") value=${value[2,-2]}; [[ $value != '~/'* ]] || manual "$invalid" ;;
+        \'*\') value=${value[2,-2]}; [[ $value == /* ]] || manual "$invalid" ;;
+    esac
+    local literal='^(/|~/|[$](HOME|ZSH)/|[$][{](HOME|ZSH)[}]/)[[:alnum:]_.+ @/-]+$'
+    [[ $value =~ $literal ]] || manual "$invalid"
     case $value in
         '~/'*)       value=$HOME/${value#*/} ;;
         '$HOME/'*|'${HOME}/'*) value=$HOME/${value#*/} ;;
         '$ZSH/'*|'${ZSH}/'*) value=$omz_root/${value#*/} ;;
     esac
-    [[ $value == /* && $value != *['$`*?']* ]] ||
-        manual "Cannot resolve the path on line $i without executing shell code."
     reply=${value%/}
 }
 
+# Zsh accepts EOF as the terminator of a here-document in a truncated prefix.
+# Its body is data and can't be treated as standalone configuration lines.
+heredoc='(^|[^<])<<([^<]|$)'
 for (( i=1; i <= $#lines; i++ )); do
     # Zsh 5.3+ expansion flags (z), (Z:C:) and (Q) tokenize, drop comments and
     # remove quotes. https://zsh.sourceforge.io/Doc/Release/Expansion.html
     words=("${(@Z:C:)lines[i]}")
     [[ -n $words[1] ]] || continue
+    [[ ! ${(j: :)words} =~ $heredoc ]] || manual "Review the here-document on line $i."
     [[ $words[1] != export ]] || shift words
     first=$words[1]
     second=${(Q)words[2]}
+    for word in "${words[@]}"; do
+        case $word in
+            ZSH=*|ZSH_CUSTOM=*|ZSH_THEME=*)
+                [[ $word == "$first" ]] || manual "Unsupported Oh My Zsh assignment on line $i." ;;
+            ZSH+=*|ZSH_CUSTOM+=*|ZSH_THEME+=*)
+                manual "Unsupported Oh My Zsh assignment on line $i." ;;
+        esac
+    done
     case $first in
         ZSH=*|ZSH_CUSTOM=*)
             top_level
@@ -135,7 +154,7 @@ for (( i=1; i <= $#lines; i++ )); do
                 */oh-my-zsh.sh)
                     top_level
                     (( ! omz && $#words == 2 )) || manual "Ambiguous Oh My Zsh loader on line $i."
-                    literal_path "$second"
+                    literal_path "$words[2]"
                     omz_root=$reply:h
                     omz=$i
                     ;;
@@ -147,7 +166,7 @@ for (( i=1; i <= $#lines; i++ )); do
                 */jovial.zsh-theme)
                     top_level
                     (( ! plain && $#words == 2 )) || manual "Multiple theme sources on line $i."
-                    literal_path "$second"
+                    literal_path "$words[2]"
                     [[ $reply == $HOME/.config/jovial(|/jovial).zsh-theme ]] ||
                         manual "Existing custom Jovial source on line $i."
                     plain=$i
@@ -156,11 +175,15 @@ for (( i=1; i <= $#lines; i++ )); do
                 *) unknown_source=$i ;;
             esac
             ;;
-        zinit|zi)
+        zinit)
             (( zinit )) || top_level
             zinit=$i
             for word in "${words[@]}"; do
-                [[ ${(Q)word} != zthxxx/jovial ]] || zinit_installed=1
+                [[ ${(Q)word} == zthxxx/jovial ]] || continue
+                top_level
+                [[ $second == (light|load|light-mode) && $word == "$words[-1]" ]] ||
+                    manual "Check the existing Zinit command on line $i."
+                zinit_installed=1
             done
             ;;
         antigen)
@@ -180,7 +203,13 @@ for (( i=1; i <= $#lines; i++ )); do
                     theme=$i
                     new_theme="${match[1]}zthxxx/jovial${match[2]}"
                     ;;
-                bundle) [[ ${(Q)words[3]} != zthxxx/jovial ]] || bundle=$i ;;
+                bundle)
+                    if [[ ${(Q)words[3]} == zthxxx/jovial ]]; then
+                        top_level
+                        (( $#words == 3 )) || manual "Check the existing Antigen bundle on line $i."
+                        bundle=$i
+                    fi
+                    ;;
             esac
             ;;
         PROMPT=*|PS1=*|RPROMPT=*|RPS1=*|prompt|zplug|zgen*|znap|antidote|zimfw|return|exit|exec)
@@ -217,6 +246,10 @@ if (( omz )); then
     method='Oh My Zsh'
     custom=${custom:-$omz_root/custom}
     [[ $custom == /* ]] || manual 'Use an absolute ZSH_CUSTOM directory.'
+    # OMZ checks the custom root before custom/themes:
+    # https://github.com/ohmyzsh/ohmyzsh/blob/c0140703a53eb0d22be44f7bac318d0baacc927c/oh-my-zsh.sh#L334-L340
+    [[ ! -e $custom/jovial.zsh-theme && ! -L $custom/jovial.zsh-theme ]] ||
+        manual "Move or update $custom/jovial.zsh-theme first. It overrides custom/themes/jovial.zsh-theme."
     files=(jovial.zsh-theme jovial.plugin.zsh)
     destinations=("$custom/themes/jovial.zsh-theme" "$custom/plugins/jovial/jovial.plugin.zsh")
     if (( theme )); then
@@ -269,7 +302,7 @@ if (( $#files )); then
     for dest in "${destinations[@]}"; do
         [[ ! -L $dest && ( ! -e $dest || -f $dest ) ]] || manual "Cannot replace $dest."
     done
-    git clone -q --depth=1 --no-checkout --filter=blob:none -- "$repo" "$stage/repo" ||
+    git clone -q --depth=1 --branch master --no-checkout --filter=blob:none -- "$repo" "$stage/repo" ||
         manual 'Could not download Jovial. Check Git connectivity.'
     for file in "${files[@]}"; do
         git -C "$stage/repo" show "HEAD:$file" > "$stage/$file"
