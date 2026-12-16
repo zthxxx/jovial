@@ -1,0 +1,30 @@
+.color-field {
+  position: relative;
+  min-width: 0;
+}
+.color-field input:first-child { padding-right: 42px; }
+.color-field input[type='color'] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+}
+.color-field input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.color-field input[type='color']::-webkit-color-swatch {
+  border: 1px solid color-mix(in srgb, var(--page-text) 28%, transparent);
+  border-radius: 5px;
+}
+.color-field input[type='color']::-moz-color-swatch {
+  border: 1px solid color-mix(in srgb, var(--page-text) 28%, transparent);
+  border-radius: 5px;
+}
+.color-field .unset::-webkit-color-swatch { background: var(--empty-swatch) !important; }
+.color-field .unset::-moz-color-swatch { background: var(--empty-swatch) !important; }
+.color-field .unset {
+  --empty-swatch: linear-gradient(135deg, transparent 46%, var(--page-muted) 48% 52%, transparent 54%);
+}
