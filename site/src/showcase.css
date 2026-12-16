@@ -25,6 +25,7 @@
 .showcase #benchmark a { white-space: nowrap; }
 .showcase a { color: var(--page-accent); text-decoration: underline; text-underline-offset: 3px; }
 .showcase strong { color: var(--page-text); }
+.showcase .async-redraw { color: var(--page-accent); }
 .example {
   --tilt: 2deg;
   position: relative;
@@ -35,7 +36,7 @@
   padding: 0;
   cursor: zoom-in;
   transform: rotate(var(--tilt));
-  transition: transform 260ms cubic-bezier(.2,.75,.25,1);
+  transition: transform 440ms cubic-bezier(.32,.08,.2,1);
 }
 .showcase article:nth-of-type(even) .example { --tilt: -2deg; }
 .example::before {
@@ -45,7 +46,7 @@
   z-index: -1;
   background: radial-gradient(ellipse, var(--page-wash), transparent 69%);
 }
-.example img, .viewer-stage img {
+.example :is(img, video), .viewer-stage :is(img, video) {
   display: block;
   width: 100%;
   height: auto;
@@ -89,9 +90,10 @@ html:has(#viewer[open]) { overflow: hidden; }
 .viewer-controls { transition: opacity 160ms ease; display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
 .viewer-controls button { color: inherit; background: #25303c; font-size: 22px; border-radius: 8px; min-width: 44px; height: 44px; }
 .viewer-controls button:not(:disabled):hover { background: #3b4858; }
-#switch-frame { margin-right: auto; padding: 0 14px; font-size: 14px; }
+#switch-frame, #toggle-replay { margin-right: auto; padding: 0 14px; font-size: 14px; }
 .viewer-stage { max-height: calc(92dvh - 64px); overflow: auto; border-radius: 12px; }
-.viewer-stage img { aspect-ratio: 3 / 1; cursor: zoom-out; }
+.example video, .viewer-stage :is(img, video) { aspect-ratio: 3 / 1; }
+.viewer-stage :is(img, video) { cursor: zoom-out; }
 @media (max-width: 1060px) {
   .showcase { width: 100%; margin: 84px 0 0; transform: none; }
   .showcase article, .showcase article:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -101,9 +103,5 @@ html:has(#viewer[open]) { overflow: hidden; }
   .showcase p { margin-top: 12px; }
   .example { width: 100%; }
   .example:is(:hover, :focus-visible) { transform: rotate(0deg) scale(1.035); }
-  .example img, .viewer-stage img { border-radius: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .example.responsive, .example.animated img + img { animation: none; }
-  .example, .viewer-controls, #viewer::backdrop { transition: none; }
+  .example :is(img, video), .viewer-stage :is(img, video) { border-radius: 8px; }
 }

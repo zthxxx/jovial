@@ -3,7 +3,6 @@ export function drawWave() {
   const ctx = canvas.getContext('2d')!
   const field = document.createElement('canvas')
   const dots = field.getContext('2d')!
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let visible = false
   let columns = 0
   let frame = 0
@@ -51,20 +50,15 @@ export function drawWave() {
   function paint(now: number) {
     const { width, height } = canvas
     ctx.clearRect(0, 0, width, height)
-    if (reduced.matches) {
-      ctx.globalAlpha = 1
-      ctx.drawImage(field, 0, (height - field.height) / 2)
-      return
-    }
     const phase = now * Math.PI / 6000
     for (let i = 0; i < columns; i++) {
       const u = i / columns
       const x = Math.round(u * width)
       const w = Math.round((i + 1) * width / columns) - x
       const breath = Math.sin(phase * 1.5 - u * Math.PI)
-      const h = field.height * (1 + .045 * breath)
-      const y = (height - h) / 2 + .042 * height * Math.sin(phase - 2 * Math.PI * u)
-      ctx.globalAlpha = .91 + .09 * breath
+      const h = field.height * (1 + .06 * breath)
+      const y = (height - h) / 2 + .065 * height * Math.sin(phase - 2 * Math.PI * u)
+      ctx.globalAlpha = .82 + .18 * breath
       ctx.drawImage(field, x, 0, w, field.height, x, y, w, h)
     }
   }
@@ -80,8 +74,7 @@ export function drawWave() {
   function syncMotion() {
     cancelAnimationFrame(frame)
     if (!visible || document.hidden) return
-    if (reduced.matches) paint(0)
-    else frame = requestAnimationFrame(animate)
+    frame = requestAnimationFrame(animate)
   }
 
   new ResizeObserver(prepare).observe(canvas)
@@ -90,6 +83,5 @@ export function drawWave() {
     visible = entry!.isIntersecting
     syncMotion()
   }).observe(canvas)
-  reduced.addEventListener('change', syncMotion)
   document.addEventListener('visibilitychange', syncMotion)
 }

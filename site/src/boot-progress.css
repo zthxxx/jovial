@@ -98,8 +98,3 @@
   .boot h2 { font-size: 16px; }
   .boot-stages { gap: 4px 6px; font-size: 11px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .boot-stages [data-state='active'] .boot-mark { animation: none; }
-  .boot progress::-webkit-progress-value { transition: none; }
-}

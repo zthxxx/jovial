@@ -3,11 +3,14 @@ import './showcase.css'
 export function setupShowcase() {
   const viewer = document.querySelector<HTMLDialogElement>('#viewer')!
   const stage = viewer.querySelector<HTMLElement>('.viewer-stage')!
-  const preview = stage.querySelector('img')!
+  const image = stage.querySelector('img')!
+  const replay = stage.querySelector('video')!
+  const playback = viewer.querySelector<HTMLButtonElement>('#toggle-replay')!
+  const clip = document.querySelector<HTMLVideoElement>('.example video')!
+  let preview: HTMLImageElement | HTMLVideoElement = image
   const swap = viewer.querySelector<HTMLButtonElement>('#switch-frame')!
   const plus = viewer.querySelector<HTMLButtonElement>('#zoom-in')!
   const minus = viewer.querySelector<HTMLButtonElement>('#zoom-out')!
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let origin: HTMLButtonElement
   let frames: HTMLImageElement[] = []
   let index = 0
@@ -24,7 +27,7 @@ export function setupShowcase() {
     const center = (stage.scrollLeft + stage.clientWidth / 2) / from
     const started = performance.now()
     const draw = (at: number) => {
-      const t = instant || reduced.matches ? 1 : Math.min(1, Math.max(0, (at - started) / 180))
+      const t = instant ? 1 : Math.min(1, Math.max(0, (at - started) / 180))
       const value = scale + (from - scale) * (1 - t) ** 3
       preview.style.width = `${value * 100}%`
       stage.scrollLeft = center * value - stage.clientWidth / 2
@@ -35,9 +38,42 @@ export function setupShowcase() {
 
   function showFrame() {
     const frame = frames[index]!
-    preview.src = frame.dataset.src!
-    preview.alt = frame.alt
+    image.src = frame.dataset.src!
+    image.alt = frame.alt
   }
+
+  let clipVisible = false
+  function syncClip() {
+    if (!clipVisible || document.hidden || viewer.open) {
+      clip.pause()
+      return
+    }
+    if (!clip.src) {
+      clip.poster = clip.dataset.poster!
+      clip.src = clip.dataset.src!
+    }
+    void clip.play().catch(() => {}) // The viewer also offers manual playback.
+  }
+
+  new IntersectionObserver(([entry]) => {
+    clipVisible = entry!.isIntersecting
+    syncClip()
+  }, { threshold: .25 }).observe(clip)
+  document.addEventListener('visibilitychange', syncClip)
+
+  replay.onplay = () => { playback.textContent = 'Pause' }
+  replay.onpause = () => { playback.textContent = 'Play' }
+  playback.onclick = () => {
+    if (replay.paused) void replay.play()
+    else replay.pause()
+  }
+  viewer.addEventListener('close', () => {
+    if (preview === replay) {
+      replay.pause()
+      clip.currentTime = replay.currentTime
+    }
+    syncClip()
+  })
 
   // The dialog is in the top layer. Match its image to the thumbnail in viewport coordinates.
   function thumbnailTransform() {
@@ -54,7 +90,6 @@ export function setupShowcase() {
     if (viewer.classList.contains('closing')) return
     cancelAnimationFrame(zoomFrame)
     viewer.classList.add('closing')
-    if (reduced.matches) return viewer.close()
     const current = getComputedStyle(stage).transform
     motion?.cancel()
     motion = stage.animate(
@@ -78,30 +113,39 @@ export function setupShowcase() {
     }
   }, { rootMargin: '80px' })
   for (const example of document.querySelectorAll<HTMLButtonElement>('.example')) {
-    near.observe(example)
+    if (!example.contains(clip)) near.observe(example)
     example.addEventListener('click', () => {
       origin = example
       frames = Array.from(example.querySelectorAll('img'))
       index = frames.length === 2 && Number(getComputedStyle(frames[1]!).opacity) >= .5 ? 1 : 0
-      swap.hidden = frames.length === 1
-      showFrame()
+      const isReplay = example.contains(clip)
+      preview = isReplay ? replay : image
+      image.hidden = isReplay
+      replay.hidden = playback.hidden = !isReplay
+      swap.hidden = frames.length !== 2
+      if (isReplay) {
+        if (!replay.src) replay.src = clip.dataset.src!
+        replay.currentTime = clip.currentTime
+      } else {
+        showFrame()
+      }
       viewer.classList.remove('closing')
       viewer.showModal()
+      syncClip()
+      if (isReplay) void replay.play().catch(() => { playback.textContent = 'Play' })
       // On a phone the fitted preview is as small as the thumbnail. Start at the prompt's left edge.
       zoom(stage.clientWidth < 560 ? 2 : 1, true)
       stage.scrollTo(0, 0)
-      if (!reduced.matches) {
-        motion = stage.animate(
-          [{ transform: thumbnailTransform() }, { transform: 'none' }],
-          { duration: 280, easing: 'cubic-bezier(.2,.75,.2,1)' },
-        )
-      }
+      motion = stage.animate(
+        [{ transform: thumbnailTransform() }, { transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(.2,.75,.2,1)' },
+      )
     })
   }
   swap.onclick = () => {
     index = 1 - index
     showFrame()
-    if (!reduced.matches) preview.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 180 })
+    preview.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 180 })
   }
   plus.onclick = () => zoom(scale + .5)
   minus.onclick = () => zoom(scale - .5)

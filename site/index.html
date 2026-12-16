@@ -79,11 +79,12 @@
             <div>
               <h3>How asynchronous rendering works</h3>
               <p>After each command, Jovial shows the last known Git status and starts a fresh check in a separate process. <strong>You can type while Git scans the repository.</strong></p>
-              <p>If the status changes, Zsh redraws the prompt in place. See how the red marks turn into a green check after the commit? Anything you’ve already typed stays intact.</p>
+              <p>When the result arrives, Zsh <strong class="async-redraw">redraws the prompt in place, asynchronously.</strong></p>
+              <p>In this slow-motion replay, the next command is already on screen when the red marks turn green. The cursor and everything you’ve typed stay put.</p>
               <p id="benchmark">On an Apple M5 Pro, the median prompt redraw took <strong>1.65 ms</strong> across 100 runs in a repository with 100,000 tracked files. <a href="https://github.com/zthxxx/jovial#benchmark">See the benchmark ↗</a></p>
             </div>
-            <button class="example" type="button" aria-label="Enlarge Git status example">
-              <img data-src="/showcase/git.png" alt="Git prompt on feat/preview before and after committing a change" loading="lazy" fetchpriority="low" width="1536" height="512">
+            <button class="example" type="button" aria-label="Enlarge slow-motion Git status replay">
+              <video data-src="/showcase/git.mp4" data-poster="/showcase/git.png" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
             </button>
           </article>
           <article id="two-lines">
@@ -120,11 +121,12 @@
         <dialog id="viewer" aria-label="Prompt example">
           <div class="viewer-controls">
             <button type="button" id="switch-frame">Switch view</button>
+            <button type="button" id="toggle-replay" hidden>Pause</button>
             <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
             <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
             <button type="button" id="close-viewer" aria-label="Close preview">×</button>
           </div>
-          <div class="viewer-stage"><img alt=""></div>
+          <div class="viewer-stage"><img alt=""><video muted playsinline loop hidden aria-label="Slow-motion Git status replay"></video></div>
         </dialog>
       </main>
       <footer class="page-footer">

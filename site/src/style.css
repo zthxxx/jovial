@@ -25,7 +25,7 @@ button:not(:disabled):hover { background: var(--raised); }
 [hidden] { display: none !important; }
 .workspace {
   --terminal-base-height: clamp(260px, 33vh, 380px);
-  --terminal-default-height: calc(var(--terminal-base-height) + 5 * var(--terminal-row-height, 16px));
+  --terminal-default-height: calc(var(--terminal-base-height) + 8 * var(--terminal-row-height, 16px));
   background: var(--surface);
   border-radius: var(--radius);
   overflow: hidden;
