@@ -1,30 +1,8 @@
 import './colors.css'
-import { getColorScheme, terminalTheme } from '../theme.ts'
+import { getColorScheme } from '../theme.ts'
 import { type Option, type OptionGroup, type Values, validateOption } from './options.ts'
-
-const foreground = /%F\{([^}]*)\}/
-const ansi = [
-  'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
-  'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite',
-] as const
-
-// @xterm/xterm@6.0.0 src/browser/Types.ts#DEFAULT_ANSI_COLORS, with the
-// first 16 entries supplied by the playground's active terminal theme.
-// https://github.com/xtermjs/xterm.js/blob/6.0.0/src/browser/Types.ts#L181-L222
-function swatchColor(value: string) {
-  const code = foreground.exec(value)?.[1]
-  if (!code) return
-  if (/^#[\da-f]{6}$/i.test(code)) return code
-  if (/^#[\da-f]{3}$/i.test(code)) return code.replace(/[\da-f]/gi, '$&$&')
-
-  const index = /^\d+$/.test(code) ? Number(code) : ansi.findIndex(name => name === code)
-  if (index < 0 || index > 255) return
-  if (index < 16) return terminalTheme()[ansi[index]!]
-  const hex = (n: number) => n.toString(16).padStart(2, '0')
-  if (index >= 232) return '#' + hex(8 + 10 * (index - 232)).repeat(3)
-  const cube = [0, 95, 135, 175, 215, 255]
-  return '#' + [36, 6, 1].map(step => hex(cube[Math.floor((index - 16) / step) % 6]!)).join('')
-}
+import { ansiColors, foregroundColor, setForeground } from './ansi.ts'
+import { openAnsiPicker } from './ansi-picker.ts'
 
 const sections = [
   ['Prompt', ['path', 'host', 'user', 'root', 'typing']],
@@ -40,16 +18,22 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
   const values = new Map(groups.flatMap(group => group.options).map(o => [o, initial[o.key] ?? o.initial]))
   const read = (option: Option) => values.get(option) ?? option.initial
   let mode = getColorScheme()
+  let colors = ansiColors(mode)
   let advanced = false
   const panel = document.createElement('div')
   panel.className = 'palette-editor'
   panel.innerHTML = `
     <div class="palette-tools">
-      <span>Link a color to use it in both themes.</span>
+      <span role="status"></span>
       <button type="button" class="palette-source">Zsh codes</button>
     </div>
     <div class="palette-sections"></div>`
+  const hint = panel.querySelector<HTMLElement>('.palette-tools span')!
   const source = panel.querySelector<HTMLButtonElement>('.palette-source')!
+
+  function describePalette() {
+    hint.textContent = (mode === 'light' ? 'Light' : 'Dark') + ' palette · Click a swatch for 256 colors. Link to share a color across light and dark terminals.'
+  }
 
   function colorRow(key: string) {
     const local = palettes[mode].get(key)!
@@ -60,7 +44,8 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
     row.innerHTML = `
       <span></span>
       <div class="palette-value">
-        <input type="color">
+        <button type="button" class="swatch" aria-haspopup="dialog"></button>
+        <input type="color" hidden>
         <input type="text" autocomplete="off" spellcheck="false" maxlength="128">
       </div>
       <button type="button" class="bold">B</button>
@@ -70,6 +55,7 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
       <button type="button" class="reset">↺</button>
       <small role="alert"></small>`
     row.querySelector('span')!.textContent = local.label
+    const swatch = row.querySelector<HTMLButtonElement>('.swatch')!
     const picker = row.querySelector<HTMLInputElement>('[type=color]')!
     const text = row.querySelector<HTMLInputElement>('[type=text]')!
     const bold = row.querySelector<HTMLButtonElement>('.bold')!
@@ -80,45 +66,60 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
       el.title = action
       el.setAttribute('aria-label', action)
     }
-    label(picker, 'Choose ' + local.label + ' color')
+    label(picker, 'Custom ' + local.label + ' color')
     label(bold, 'Bold ' + local.label)
     const active = () => read(shared) ? shared : local
 
     function sync() {
       const option = active()
       const raw = read(option)
-      const color = swatchColor(raw)
+      const { color, value } = foregroundColor(raw, colors)
       const linked = option === shared
       error.textContent = ''
       text.removeAttribute('aria-invalid')
       text.name = option.key
       label(text, local.label + (advanced ? ' Zsh code' : ' color'))
       text.placeholder = advanced ? 'Empty' : 'Default'
-      text.value = advanced ? raw : color?.toUpperCase() ?? ''
+      text.value = advanced ? raw : value
+      swatch.style.backgroundColor = color ?? ''
+      swatch.classList.toggle('unset', !color)
+      label(swatch, 'Choose ' + local.label + ' from 256 terminal colors')
+      if (!advanced) text.title = 'Enter a color number (0–255) or #RRGGBB'
       picker.value = color ?? '#808080'
-      picker.classList.toggle('unset', !color)
       bold.setAttribute('aria-pressed', String(raw.includes('%B')))
       link.setAttribute('aria-pressed', String(linked))
-      label(link, linked ? 'Restore separate colors for ' + local.label : 'Use ' + local.label + ' for both themes')
+      link.setAttribute('aria-label', local.label + (linked
+        ? ' · Restore separate colors for light and dark terminals'
+        : ' · Use the same color in light and dark terminals'))
       reset.disabled = raw === option.initial
       label(reset, 'Reset ' + local.label)
     }
 
     function set(option: Option, value: string) {
       values.set(option, value)
+      describePalette()
       sync()
       change(option, value)
     }
-    function tint(color: string) {
-      const raw = read(active())
-      const token = '%F{' + color + '}'
-      return foreground.test(raw) ? raw.replace(foreground, token) : raw + token
+    const tint = (value: string) => setForeground(read(active()), value, active().initial)
+    swatch.onclick = () => {
+      const { index } = foregroundColor(read(active()), colors)
+      openAnsiPicker(swatch, index, colors,
+        next => set(active(), tint(String(next))),
+        () => picker.click())
     }
     picker.oninput = () => set(active(), tint(picker.value))
+    text.onkeydown = event => {
+      if (event.key === 'ArrowDown' && !advanced) {
+        event.preventDefault()
+        swatch.click()
+      }
+    }
     text.oninput = () => {
       const value = text.value
+      const indexed = /^\d{1,3}$/.test(value) && Number(value) <= 255
       const problem = advanced ? validateOption(active(), value)
-        : /^#?[0-9a-f]{6}$/i.test(value) ? undefined : 'Enter six hex digits, e.g. #00AABB.'
+        : indexed || /^#?[0-9a-f]{6}$/i.test(value) ? undefined : 'Enter 0–255 or #RRGGBB.'
       if (problem) {
         error.textContent = problem
         text.setAttribute('aria-invalid', 'true')
@@ -126,14 +127,24 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
         return
       }
       const caret = text.selectionStart
-      set(active(), advanced ? value : tint('#' + value.replace(/^#/, '')))
+      const code = indexed ? value : '#' + value.replace(/^#/, '')
+      set(active(), advanced ? value : tint(code))
       text.setSelectionRange(caret, caret)
     }
     bold.onclick = () => {
       const raw = read(active())
       set(active(), raw.includes('%B') ? raw.replaceAll('%B', '') : '%B' + raw)
     }
-    link.onclick = () => set(shared, read(shared) ? '' : read(local) || '%f')
+    link.onpointerenter = link.onfocus = () => {
+      const top = link.closest('[role=tabpanel]')!.getBoundingClientRect().top
+      link.toggleAttribute('data-below', link.getBoundingClientRect().top - top < 70)
+    }
+    link.onclick = () => {
+      set(shared, read(shared) ? '' : read(local) || '%f')
+      hint.textContent = read(shared)
+        ? local.label + ' now uses the same color in light and dark terminals.'
+        : local.label + ' now uses separate colors for light and dark terminals.'
+    }
     reset.onclick = () => set(active(), active().initial)
     sync()
     return row
@@ -151,7 +162,7 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
   function render() {
     panel.classList.toggle('codes', advanced)
     source.setAttribute('aria-pressed', String(advanced))
-    panel.querySelector('.palette-tools span')!.textContent = (mode === 'light' ? 'Light' : 'Dark') + ' palette · Link a color to use it in both themes.'
+    describePalette()
     for (const refresh of folders) refresh()
   }
   source.onclick = () => { advanced = !advanced; render() }
@@ -161,6 +172,7 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
     setMode(next: typeof mode) {
       if (next === mode) return
       mode = next
+      colors = ansiColors(mode)
       render()
     },
   }

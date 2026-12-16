@@ -315,6 +315,8 @@ Notes:
 
 ### Colors
 
+In the [prompt editor](https://jovial.zthxxx.me/#customization), click a swatch to pick a terminal color from 0 to 255. The exported setting keeps its color number, such as `%F{86}`. Use the link button to share a color across light and dark terminals, or unlink it to restore the two individual colors.
+
 Colors live in two palettes, `JOVIAL_PALETTE_DARK` and `JOVIAL_PALETTE_LIGHT`,
 which share the same keys. After the mode is resolved, jovial copies the matching
 one into `JOVIAL_PALETTE`, so anything that reads `JOVIAL_PALETTE[...]` keeps
