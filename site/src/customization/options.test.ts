@@ -20,12 +20,10 @@ async function runTheme(values: Values, probe: string) {
   return result.text().split('\n').slice(0, -1)
 }
 
-test('all defaults and palette keys agree with the actual theme', async () => {
+test('appearance defaults and palette keys agree with the actual theme', async () => {
   const rows = await runTheme({}, `
     print -r -- "JOVIAL_THEME_MODE=\${JOVIAL_THEME_MODE:-auto}"
-    printf 'JOVIAL_THEME_DETECT_TIMEOUT=%g\\n' "$JOVIAL_THEME_DETECT_TIMEOUT"
-    print -r -- "DISABLE_UNTRACKED_FILES_DIRTY=\${DISABLE_UNTRACKED_FILES_DIRTY:-false}"
-    for var in JOVIAL_EXEC_THRESHOLD_SECONDS JOVIAL_PROMPT_ORDER JOVIAL_PROMPT_PRIORITY JOVIAL_DEV_ENV_DETECT_FUNCS; do
+    for var in JOVIAL_PROMPT_ORDER JOVIAL_PROMPT_PRIORITY JOVIAL_DEV_ENV_DETECT_FUNCS; do
       print -r -- "$var=\${(P)var}"
     done
     for var in JOVIAL_SYMBOL JOVIAL_AFFIXES JOVIAL_PALETTE_DARK JOVIAL_PALETTE_LIGHT; do
@@ -47,13 +45,23 @@ test('unchanged settings use Jovial defaults and leave only comments to copy', (
   expect(generateConfig(defaults).split('\n').every(line => line.startsWith('#'))).toBe(true)
 })
 
+test('prompt timing and Git behavior stay out of the editor, preview and copied settings', () => {
+  const behavior = {
+    JOVIAL_THEME_DETECT_TIMEOUT: '0.05',
+    JOVIAL_EXEC_THRESHOLD_SECONDS: '-1',
+    DISABLE_UNTRACKED_FILES_DIRTY: 'true',
+  }
+  expect(options.some(option => option.key in behavior)).toBe(false)
+  expect(previewConfig(behavior)).toEqual({ before: '', after: '' })
+  expect(generateConfig(behavior)).toBe(generateConfig({}))
+})
+
 test('the copied overrides and preview use the same ordering and preserve literal strings', async () => {
   const values = {
     JOVIAL_THEME_MODE: 'light',
-    JOVIAL_THEME_DETECT_TIMEOUT: '0.05',
-    JOVIAL_EXEC_THRESHOLD_SECONDS: '-1',
     JOVIAL_DEV_ENV_DETECT_FUNCS: '',
     JOVIAL_PROMPT_ORDER: 'user path',
+    JOVIAL_PROMPT_PRIORITY: 'path user',
     'JOVIAL_SYMBOL[arrow]': "you're →",
     'JOVIAL_AFFIXES[user.prefix]': ' ${JOVIAL_PALETTE[normal]}as ',
     'JOVIAL_PALETTE_LIGHT[normal]': '%B%F{50}',
@@ -70,8 +78,8 @@ test('the copied overrides and preview use the same ordering and preserve litera
     print -r -- "$JOVIAL_THEME_MODE" "\${JOVIAL_AFFIXES[user.prefix]}" "\${JOVIAL_SYMBOL[arrow]}"
     print -r -- "\${JOVIAL_PALETTE_DARK[path]}" "\${JOVIAL_PALETTE_LIGHT[path]}"
     print -r -- "\${#JOVIAL_DEV_ENV_DETECT_FUNCS}" "\${JOVIAL_PROMPT_ORDER[*]}"
-    printf '%g %d\\n' "$JOVIAL_THEME_DETECT_TIMEOUT" "$JOVIAL_EXEC_THRESHOLD_SECONDS"
-  `)).toEqual(["light  %B%F{50}as  you're →", '%F{65} %F{65}', '0 user path', '0.05 -1'])
+    print -r -- "\${JOVIAL_PROMPT_PRIORITY[*]}"
+  `)).toEqual(["light  %B%F{50}as  you're →", '%F{65} %F{65}', '0 user path', 'path user'])
 })
 
 test('configuration cannot introduce extra statements or execute arbitrary expansions', () => {
@@ -81,8 +89,6 @@ test('configuration cannot introduce extra statements or execute arbitrary expan
     ['JOVIAL_AFFIXES[username]', '"; date; "'],
     ['JOVIAL_AFFIXES[user.prefix]', '`date`'],
     ['JOVIAL_SYMBOL[arrow]', 'x\nfoo'],
-    ['JOVIAL_EXEC_THRESHOLD_SECONDS', '2+1'],
-    ['JOVIAL_THEME_DETECT_TIMEOUT', '-1'],
     ['JOVIAL_THEME_MODE', 'dark; ls'],
     ['JOVIAL_PROMPT_PRIORITY', 'user user'],
     ['JOVIAL_DEV_ENV_DETECT_FUNCS', 'date'],

@@ -2,10 +2,8 @@ export interface Option {
   key: string
   label: string
   initial: string
-  kind: 'text' | 'color' | 'number' | 'select' | 'list'
+  kind: 'text' | 'color' | 'select' | 'list'
   choices?: readonly { value: string, label: string }[]
-  min?: number
-  step?: number
 }
 
 export interface OptionGroup {
@@ -39,15 +37,6 @@ const prompt: Option[] = [
       { value: 'auto', label: 'Automatic' },
       { value: 'dark', label: 'Dark' },
       { value: 'light', label: 'Light' },
-    ],
-  },
-  { key: 'JOVIAL_THEME_DETECT_TIMEOUT', label: 'First prompt wait (seconds)', kind: 'number', initial: '0.3', min: 0, step: 0.01 },
-  { key: 'JOVIAL_EXEC_THRESHOLD_SECONDS', label: 'Show elapsed after (s, −1 hides)', kind: 'number', initial: '4', min: -1, step: 1 },
-  {
-    key: 'DISABLE_UNTRACKED_FILES_DIRTY', label: 'Untracked files', kind: 'select', initial: 'false',
-    choices: [
-      { value: 'false', label: 'Count as changes' },
-      { value: 'true', label: 'Ignore' },
     ],
   },
   { key: 'JOVIAL_PROMPT_ORDER', label: 'Prompt order', kind: 'list', initial: 'host user path dev-env git-info', choices: parts },
@@ -136,7 +125,7 @@ function palette(id: 'dark' | 'light' | 'shared', label: string): OptionGroup {
 export const groups: readonly OptionGroup[] = [
   {
     id: 'prompt', label: 'Prompt', options: prompt,
-    hint: 'Order runs left to right. Priority decides which parts stay visible as the terminal narrows. The first matching runtime wins.',
+    hint: 'Drag handles to reorder. Use the eye to hide or show items. In narrow panes, list what to keep first. The first matching runtime wins.',
   },
   {
     id: 'symbols', label: 'Symbols', options: symbols,
@@ -155,13 +144,6 @@ const paletteKeys = new Set(colors.map(([key]) => key))
 
 export function validateOption(option: Option, value: string): string | undefined {
   if (/[\p{Cc}\p{Cs}]/u.test(value)) return 'Enter one line without control characters.'
-  if (option.kind === 'number') {
-    const valid = option.step === 1 ? /^(?:-1|0|[1-9]\d*)$/ : /^(?:0|[1-9]\d*)?(?:\.\d+)?$/
-    if (!value || !valid.test(value) || Number(value) > Number.MAX_SAFE_INTEGER) {
-      return option.step === 1 ? 'Use whole seconds or −1 to hide.' : 'Use zero or a positive number of seconds.'
-    }
-    return
-  }
   if (option.kind === 'list' || option.kind === 'select') {
     const items = option.kind === 'list' ? (value ? value.split(' ') : []) : [value]
     if (new Set(items).size !== items.length || items.some(item => !option.choices?.some(choice => choice.value === item))) {
@@ -183,7 +165,7 @@ function assignment(option: Option, value: string) {
   const error = validateOption(option, value)
   if (error) throw new Error(`${option.label}: ${error}`)
   if (option.kind === 'list') return `${option.key}=${value ? `( ${value} )` : '()'}`
-  if (option.kind === 'number' || option.kind === 'select') return `${option.key}=${value}`
+  if (option.kind === 'select') return `${option.key}=${value}`
   return `${option.key}='${value.replaceAll("'", "'\\''")}'`
 }
 
