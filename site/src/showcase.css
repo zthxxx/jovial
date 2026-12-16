@@ -28,8 +28,11 @@
 .showcase .async-redraw { color: var(--page-accent); }
 .example, .viewer-stage {
   --frame-radius: 12px;
-  --frame-border: 2px solid rgb(255 255 255 / 72%);
+  --frame-border: 2px solid var(--frame-color, rgb(255 255 255 / 72%));
   border-radius: var(--frame-radius);
+}
+:root[data-theme='light'] :is(.example, .viewer-stage) {
+  --frame-color: rgb(38 61 77 / 58%);
 }
 .example {
   --tilt: 2deg;
