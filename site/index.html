@@ -41,8 +41,8 @@
         <section class="intro" aria-labelledby="page-title">
           <canvas id="wave" aria-hidden="true"></canvas>
           <h1 id="page-title">Two lines.<br>One <em>fast</em> Zsh prompt.</h1>
-          <p>Jovial redraws in as little as <a class="speed" href="#benchmark">2 ms</a> in a 100,000-file repo.<br>
-            <a href="#async-rendering">Asynchronous rendering</a> lets you type while Git catches up.</p>
+          <p>Your path grows on line one. <a href="#two-lines">Type from the same spot on line two.</a><br>
+            <a href="#async-rendering">Asynchronous rendering</a> redraws the prompt in <a class="speed" href="#benchmark">~2 ms</a> in a 100,000-file repo.</p>
         </section>
         <div class="explore" role="group" aria-labelledby="command-detail">
           <span id="command-detail">Run a command</span>
@@ -77,18 +77,20 @@
           <h2 id="showcase-title">Inside the prompt</h2>
           <article id="async-rendering">
             <div>
-              <h3>Git updates as you type.</h3>
-              <p>Jovial draws your prompt with the last known Git status. As soon as Git finishes checking the working tree, the branch and change markers update above your command.</p>
+              <h3>How asynchronous rendering works</h3>
+              <p>After each command, Jovial shows the last known Git status and starts a fresh check in a separate process. <strong>You can type while Git scans the repository.</strong></p>
+              <p>If the status changes, Zsh redraws the prompt in place. See how the red marks turn into a green check after the commit? Anything you’ve already typed stays intact.</p>
               <p id="benchmark">On an Apple M5 Pro, the median prompt redraw took <strong>1.65 ms</strong> across 100 runs in a repository with 100,000 tracked files. <a href="https://github.com/zthxxx/jovial#benchmark">See the benchmark ↗</a></p>
             </div>
             <button class="example" type="button" aria-label="Enlarge Git status example">
               <img data-src="/showcase/git.png" alt="Git prompt on feat/preview before and after committing a change" loading="lazy" fetchpriority="low" width="1536" height="512">
             </button>
           </article>
-          <article>
+          <article id="two-lines">
             <div>
-              <h3>One place to start typing.</h3>
-              <p>Long paths and branch names can push your cursor halfway across the screen. Jovial puts them on the first line, so your next command always starts near the left edge with room to spare.</p>
+              <h3>Why two lines?</h3>
+              <p>On a single line, a longer path or branch name pushes the cursor to the right. Your eyes have to find it again after every change, and there’s less room to type.</p>
+              <p>Jovial keeps the path and Git status on the first line. <strong>The second line is yours.</strong> Follow the arrows in the example. Even four folders deep, you start at the same spot on the left with a full line for your command.</p>
             </div>
             <button class="example" type="button" aria-label="Enlarge two-line prompt example">
               <img data-src="/showcase/two-lines.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
