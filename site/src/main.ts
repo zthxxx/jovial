@@ -125,7 +125,12 @@ function create(preset: TerminalPreset = presets.project) {
   const id = nextId++
   const current = generation
   const tab = new TerminalTab(id, preset, environmentReady, () => {
-    if (generation === current && activeId === id) updateControls()
+    if (generation !== current || activeId !== id) return
+    if (tab.state === 'ready') {
+      const row = tab.panel.querySelector('.xterm-rows > div')?.getBoundingClientRect().height
+      if (row) workspace.style.setProperty('--terminal-row-height', `${row}px`)
+    }
+    updateControls()
   })
   const item = document.createElement('div')
   item.className = 'terminal-tab-item'
@@ -224,8 +229,12 @@ async function start(focusTerminal = true) {
     loadTerminalFonts(),
     bootEnvironment({ signal, onProgress: (event) => {
       if (generation !== current || signal.aborted) return
-      clearTimeout(timeout)
-      timeout = stall()
+      // Opening a tab also reports progress after boot. It must never rearm
+      // the startup timeout for a running VM.
+      if (environmentState === 'loading') {
+        clearTimeout(timeout)
+        timeout = stall()
+      }
       bootScreen.update(event)
     } }),
   ]).then(async ([, ready]) => {

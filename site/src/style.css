@@ -23,7 +23,13 @@ button:disabled { cursor: default; opacity: .45; }
 button:not(:disabled):hover { background: var(--raised); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 [hidden] { display: none !important; }
-.workspace { --terminal-default-height: clamp(260px, 33vh, 380px); background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+.workspace {
+  --terminal-base-height: clamp(260px, 33vh, 380px);
+  --terminal-default-height: calc(var(--terminal-base-height) + 5 * var(--terminal-row-height, 16px));
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
 .terminal-bar { height: 49px; padding: 0 10px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #191919; }
 .terminal-navigation { display: flex; align-items: stretch; flex: 1; min-width: 0; height: 100%; }
 .terminal-tabs { display: flex; align-items: stretch; overflow-x: auto; min-width: 0; scrollbar-width: thin; scrollbar-color: #555 #191919; }
@@ -56,7 +62,7 @@ button:not(:disabled):hover { background: var(--raised); }
   .terminal-tab { max-width: 170px; padding-left: 10px; }
   .terminal-actions { gap: 5px; }
   .terminal-actions button { min-height: 44px; }
-  .workspace { --terminal-default-height: clamp(215px, 32svh, 350px); }
+  .workspace { --terminal-base-height: clamp(215px, 32svh, 350px); }
   .terminal-panels { inset: 6px 3px 3px 5px; }
   .terminal-status { padding-left: 12px; font-size: 11px; }
   #dimensions { display: none; }
