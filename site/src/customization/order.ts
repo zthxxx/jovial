@@ -1,4 +1,6 @@
-import type { Option } from './options.ts'
+import { groups, validateOption, type Option, type Values } from './options.ts'
+
+const lists = groups.flatMap(group => group.options).filter(option => option.kind === 'list')
 
 const grip = '<svg aria-hidden="true" viewBox="0 0 16 20" stroke="currentColor" stroke-linecap="round" stroke-width="2.8"><path d="M5 4h0m6 0h0M5 10h0m6 0h0M5 16h0m6 0h0"/></svg>'
 const eye = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>'
@@ -89,6 +91,24 @@ export class PromptOrder {
   private hidden = new Set<string>()
   private orders = new Map<Option, string[]>()
 
+  constructor(initial: Values = {}) {
+    const imported = new Map<Option, string[]>()
+    for (const option of lists) {
+      const value = initial[option.key]
+      if (value === undefined || validateOption(option, value)) continue
+      const items = value ? value.split(' ') : []
+      imported.set(option, items)
+      for (const key of this.items(option)) {
+        if (!items.includes(key)) this.hidden.add(key)
+      }
+    }
+    // A pasted list has no record of hidden positions. Restore those slots
+    // from each list's defaults after resolving shared visibility.
+    for (const [option, items] of imported) {
+      this.place(option, items.filter(key => !this.hidden.has(key)))
+    }
+  }
+
   items(option: Option) {
     return this.orders.get(option) ?? option.initial.split(' ')
   }
@@ -104,6 +124,10 @@ export class PromptOrder {
   move(option: Option, from: number, to: number) {
     const active = this.active(option)
     active.splice(to, 0, ...active.splice(from, 1))
+    this.place(option, active)
+  }
+
+  private place(option: Option, active: string[]) {
     // Keep hidden slots so showing a part restores its place in each list.
     this.orders.set(option, this.items(option).map(key => this.hidden.has(key) ? key : active.shift()!))
   }
@@ -112,6 +136,17 @@ export class PromptOrder {
     this.orders.delete(option)
     for (const key of this.items(option)) this.hidden.delete(key)
   }
+}
+
+export function normalizeOrders(values: Values): Record<string, string> {
+  const result = { ...values }
+  const state = new PromptOrder(values)
+  for (const option of lists) {
+    const value = state.active(option).join(' ')
+    if (value === option.initial) delete result[option.key]
+    else result[option.key] = value
+  }
+  return result
 }
 
 function handleFor(item: HTMLElement, label: string, index: number, count: number, move: (to: number) => void) {
@@ -130,11 +165,12 @@ function handleFor(item: HTMLElement, label: string, index: number, count: numbe
   return handle
 }
 
-export function orderFields(options: readonly Option[], change: (edits: Map<Option, string>) => void) {
-  const state = new PromptOrder()
+export function orderFields(options: readonly Option[], change: (edits: Map<Option, string>) => void, initial: Values = {}) {
+  const state = new PromptOrder(initial)
   const rows = options.map(option => {
     const field = document.createElement('div')
     field.className = 'ordered-list'
+    field.dataset.search = [option.label, option.key, ...option.choices!.map(item => item.label)].join(' ')
     field.setAttribute('role', 'group')
     field.setAttribute('aria-label', option.label)
     const title = document.createElement('div')
