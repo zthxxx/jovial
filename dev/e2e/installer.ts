@@ -46,7 +46,9 @@ function account(name: string) {
 for (const [name, config] of Object.entries({
   fresh: '',
   plain: existing.trimEnd(),
+  zoxide: existing + 'goto_foo() {\n  zi foo\n}\n',
   zdotdir: existing,
+  omzTemplate: readFileSync('/opt/omz/templates/zshrc.zsh-template', 'utf8'),
   omz: existing + `export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell" # my theme
 plugins=(
@@ -65,8 +67,10 @@ ${omz}
   replace: existing + antigen + '\nantigen theme a\nantigen apply\n',
 })) {
   const { home, dir, env, rc, backups, read, install } = account(name)
+  const usesOmz = config.includes('oh-my-zsh.sh')
+  const hasAlias = config.includes('alias my_cmd=')
   if (config) writeFileSync(rc, config, { mode: 0o640 })
-  if (config.includes(omz)) await $`cp -R /opt/omz ${home}/.oh-my-zsh`
+  if (usesOmz) await $`cp -R /opt/omz ${home}/.oh-my-zsh`
   if (config.includes(zinit)) await $`cp -R /opt/zinit ${home}/.zinit`
   if (config.includes(antigen)) {
     await $`mkdir ${home}/.antigen`
@@ -77,7 +81,7 @@ ${omz}
   assert.equal(first.exitCode, 0, first.stderr.toString())
   const installed = read()
   if (config) {
-    assert.ok(installed.includes(existing.trimEnd()))
+    if (hasAlias) assert.ok(installed.includes(existing.trimEnd()))
     assert.equal(lstatSync(rc).mode & 0o777, 0o640)
     assert.equal(backups().length, 1)
     assert.equal(readFileSync(`${dir}/${backups()[0]}`, 'utf8'), config)
@@ -91,9 +95,9 @@ ${omz}
 
   const verify = [
     '[[ -n $JOVIAL_VERSION && $PROMPT == *jovial* ]]',
-    config && '[[ $(my_cmd) == hello ]]',
-    (config.includes(omz) || config.includes(zinit) || config.includes(antigen)) && '[[ -n $JOVIAL_PLUGIN_VERSION ]]',
-    config.includes(omz) && '[[ $ZSH_THEME == jovial && ${plugins[(I)git]} -gt 0 ]]',
+    hasAlias && '[[ $(my_cmd) == hello ]]',
+    (usesOmz || config.includes(zinit) || config.includes(antigen)) && '[[ -n $JOVIAL_PLUGIN_VERSION ]]',
+    usesOmz && '[[ $ZSH_THEME == jovial && ${plugins[(I)git]} -gt 0 ]]',
   ].filter(Boolean).join(' && ')
   // Managers may cache or compile the startup configuration between sessions.
   for (let start = 0; start < 2; start++) {
@@ -118,9 +122,15 @@ for (const [name, config] of Object.entries({
   prompt: 'PROMPT="custom %~"',
   unknown: 'source "$HOME/setup.zsh"',
   mixed: `${zinit}\n${antigen}\nantigen apply`,
+  heredoc: `cat <<'EOF'\nZSH_THEME=robbyrussell\n${omz}\nEOF\n`,
+  customDeclaration: `typeset -g ZSH_CUSTOM="$HOME/custom"\n${omz}`,
+  quotedTilde: `ZSH_CUSTOM='~/.custom'\n${omz}`,
+  shadowedTheme: `ZSH_CUSTOM="$HOME/custom"\n${omz}`,
   conditional: `if true; then\n${omz}\nfi`,
   conditionalPlugins: `if false; then\nplugins=(jovial)\nfi\n${omz}`,
   conditionalZinit: `if true; then\n${zinit}\nfi`,
+  conditionalZinitTheme: 'source "$ZINIT_HOME/zinit.zsh"\nif false; then\n  zinit light zthxxx/jovial\nfi',
+  conditionalAntigenBundle: `${antigen}\nif false; then\n  antigen bundle zthxxx/jovial\nfi\nantigen apply`,
   conflictingTheme: `ZSH_THEME=foo\n${antigen}\nantigen apply`,
   missingApply: antigen,
   dynamic: `ZSH="$(touch "$HOME/evaluated")"\n${omz}`,
@@ -131,14 +141,19 @@ for (const [name, config] of Object.entries({
   console.log(`Checking refusal for ${name}`)
   const { rc, home, install, read } = account(name)
   if (name === 'symlink') symlinkSync('dotfiles', rc)
+  if (name === 'shadowedTheme') {
+    await $`mkdir ${home}/custom`
+    writeFileSync(`${home}/custom/jovial.zsh-theme`, '# keep')
+  }
   writeFileSync(rc, config)
   if (name === 'readOnly') chmodSync(rc, 0o400)
-  const before = readdirSync(home)
+  const before = readdirSync(home, { recursive: true })
   const result = await install()
   assert.equal(result.exitCode, 1)
   assert.match(result.stderr.toString(), /manual installation/i)
   assert.match(result.stderr.toString(), /jovial\.zsh-theme/)
   assert.equal(read(), config)
   assert.equal(lstatSync(rc).isSymbolicLink(), name === 'symlink')
-  assert.deepEqual(readdirSync(home), before)
+  assert.deepEqual(readdirSync(home, { recursive: true }), before)
+  if (name === 'shadowedTheme') assert.equal(readFileSync(`${home}/custom/jovial.zsh-theme`, 'utf8'), '# keep')
 }
