@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" color="#19b7a7">
   <g id="mark" fill="currentColor">
-    <circle cx="14" cy="4.5" r="4"/>
-    <path d="M9 11h10l10 11H19Z" opacity=".75"/>
-    <path d="M29 22 17.5 35C13 40 6.5 40 1 35l4.5-5c2.4 2.2 4.6 2.3 6.6 0L19 22Z"/>
+    <circle cx="10.5" cy="3.1" r="2.8"/>
+    <path d="M10.4 8.35 15.4 5.05 26.4 21.5 12.15 39.4 6.1 34.55 5.5 31.1 9.25 31.1 10.5 32.15 19 21.3Z"/>
   </g>
 </svg>
