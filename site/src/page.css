@@ -41,7 +41,7 @@
 .header, nav, .brand, .explore, .demos { display: flex; align-items: center; }
 .header { justify-content: space-between; padding-top: 24px; font: 500 15px var(--mono); }
 .brand { gap: 7px; font: 760 31px/1 var(--mono); letter-spacing: -.07em; }
-.brand-mark { width: 28px; height: 35px; color: var(--page-accent); }
+.brand-mark { width: 32px; height: 32px; color: var(--page-accent); }
 .brand:hover { text-decoration: none; }
 .intro { position: relative; isolation: isolate; padding: clamp(46px, 5.5vw, 84px) 0 clamp(36px, 3.6vw, 60px); }
 #wave {
@@ -186,7 +186,7 @@ body::after {
   .shell { width: calc(100% - 32px); }
   .header { padding-top: 12px; font-size: 13px; }
   .brand { font-size: 25px; gap: 3px; }
-  .brand-mark { width: 22px; height: 28px; }
+  .brand-mark { width: 26px; height: 26px; }
   .page-nav { gap: 10px; }
   .github-link { padding: 0 7px; gap: 5px; }
   .intro { padding: 48px 0 32px; }
