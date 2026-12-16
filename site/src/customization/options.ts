@@ -42,7 +42,7 @@ const prompt: Option[] = [
     ],
   },
   { key: 'JOVIAL_THEME_DETECT_TIMEOUT', label: 'First prompt wait (seconds)', kind: 'number', initial: '0.3', min: 0, step: 0.01 },
-  { key: 'JOVIAL_EXEC_THRESHOLD_SECONDS', label: 'Show elapsed time after (seconds, −1 to hide)', kind: 'number', initial: '4', min: -1, step: 1 },
+  { key: 'JOVIAL_EXEC_THRESHOLD_SECONDS', label: 'Show elapsed after (s, −1 hides)', kind: 'number', initial: '4', min: -1, step: 1 },
   {
     key: 'DISABLE_UNTRACKED_FILES_DIRTY', label: 'Untracked files', kind: 'select', initial: 'false',
     choices: [
