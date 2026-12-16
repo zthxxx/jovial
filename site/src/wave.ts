@@ -1,5 +1,4 @@
-export function drawWave() {
-  const canvas = document.querySelector<HTMLCanvasElement>('#wave')!
+export function drawWave(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
   const field = document.createElement('canvas')
   const dots = field.getContext('2d')!
@@ -11,6 +10,7 @@ export function drawWave() {
   // Rasterize once per size or palette. The animation moves each column of
   // dots as one strip, without rebuilding thousands of arcs on every frame.
   function prepare() {
+    if (!visible) return
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return
     const ratio = Math.min(devicePixelRatio, 2)
@@ -81,6 +81,7 @@ export function drawWave() {
   new MutationObserver(prepare).observe(document.documentElement, { attributeFilter: ['data-theme'] })
   new IntersectionObserver(([entry]) => {
     visible = entry!.isIntersecting
+    prepare()
     syncMotion()
   }).observe(canvas)
   document.addEventListener('visibilitychange', syncMotion)

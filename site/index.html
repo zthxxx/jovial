@@ -74,47 +74,68 @@
           <div class="terminal-status"><span id="status" role="status">Starting Linux</span><span id="dimensions"></span></div>
         </section>
         <section class="showcase" aria-labelledby="showcase-title">
-          <h2 id="showcase-title">Inside the prompt</h2>
+          <h2 id="showcase-title">Inside the prompt<span aria-hidden="true">.</span></h2>
           <article id="two-lines">
-            <div>
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M13 5H7a3 3 0 0 0-3 3v13a3 3 0 0 0 3 3h11m-5-5 5 5-5 5M19 5h8M24 19v10"/></svg>
               <h3>Why two lines?</h3>
-              <p>On a single line, a longer path or branch name pushes the cursor to the right. Your eyes have to find it again after every change, and there’s less room to type.</p>
-              <p>Jovial keeps the path and Git status on the first line. <strong>The second line is yours.</strong> Follow the arrows in the example. Even four folders deep, you start at the same spot on the left with a full line for your command.</p>
+              <p>On a single line, a longer path or branch pushes your cursor sideways. You have to find it again, and you lose room to type.</p>
+              <p>Jovial puts the path and Git status up top. <strong>The second line is yours.</strong> Four folders deep, every command still starts in the same spot, with the full line to spare.</p>
             </div>
-            <button class="example" type="button" aria-label="Enlarge two-line prompt example">
-              <img data-dark="/showcase/two-lines.png" data-light="/showcase/two-lines-light.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
-            </button>
+            <div class="illustration">
+              <button class="example" type="button" aria-label="Enlarge two-line prompt example">
+                <img data-dark="/showcase/two-lines.png" data-light="/showcase/two-lines-light.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
+              </button>
+            </div>
           </article>
           <article id="async-rendering">
-            <div>
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="7" cy="6" r="3"/><circle cx="7" cy="26" r="3"/><circle cx="25" cy="9" r="3"/><path d="M7 9v14m18-11c0 11-18 2-18 11"/></svg>
               <h3>Asynchronous rendering</h3>
-              <p>Start typing while Git checks the working tree in the background. When the result arrives, Zsh <strong class="async-redraw">redraws the prompt in place, asynchronously.</strong> Your command stays intact.</p>
-              <p id="benchmark">The median redraw took <strong>1.65 ms</strong> over 100 runs in a 100,000-file repo on an Apple M5 Pro. <a href="https://github.com/zthxxx/jovial#benchmark">Benchmark ↗</a></p>
+              <p>Start typing while Git checks the working tree in the background. When the result arrives, Zsh <strong>redraws the prompt in place, asynchronously.</strong> Your command stays intact.</p>
+              <a id="benchmark" href="https://github.com/zthxxx/jovial#benchmark">
+                <strong>1.65 ms</strong>
+                <span>Median redraw in a 100,000-file repo<br>100 runs on an Apple M5 Pro ↗</span>
+              </a>
             </div>
-            <button class="example" type="button" aria-label="Enlarge slow-motion Git status replay">
-              <video data-dark="/showcase/git.mp4" data-light="/showcase/git-light.mp4" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
-            </button>
+            <div class="illustration">
+              <button class="example" type="button" aria-label="Enlarge slow-motion Git status replay">
+                <video data-dark="/showcase/git.mp4" data-light="/showcase/git-light.mp4" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
+              </button>
+            </div>
           </article>
-          <article>
-            <div>
+          <article id="terminal-width">
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 5v22M30 5v22M7 16h18M12 11l-5 5 5 5m8-10 5 5-5 5"/></svg>
               <h3>Adapts to terminal width</h3>
-              <p>In a narrow terminal, Jovial hides the clock and lower-priority details first. Your path takes priority. Widen it again and the extra details return.</p>
+              <p>Split your terminal and Jovial hides the clock and less important details first. <strong>Your path stays in view.</strong> Widen the pane and the details return.</p>
             </div>
-            <button class="example animated responsive" type="button" aria-label="Enlarge wide and narrow prompt examples">
-              <img data-dark="/showcase/wide.png" data-light="/showcase/wide-light.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
-              <img data-dark="/showcase/narrow.png" data-light="/showcase/narrow-light.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
-            </button>
+            <div class="illustration">
+              <span class="ruler" aria-hidden="true"></span>
+              <button class="example animated responsive" type="button" aria-label="Enlarge wide and narrow prompt examples">
+                <img data-dark="/showcase/wide.png" data-light="/showcase/wide-light.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
+                <img data-dark="/showcase/narrow.png" data-light="/showcase/narrow-light.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
+              </button>
+            </div>
           </article>
           <article id="adaptive-colors">
-            <div>
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path fill="currentColor" d="M16 4a12 12 0 0 1 0 24Z"/></svg>
               <h3>Matches light and dark backgrounds</h3>
-              <p>Jovial checks your terminal’s background when Zsh starts. It picks a palette for light or dark so paths, branches and Python environments stay easy to spot.</p>
+              <p>Jovial reads your terminal’s background when Zsh starts and picks a palette that keeps paths, branches and Python environments easy to spot.</p>
               <button class="theme-demo" type="button" data-theme-toggle>Switch to light theme</button>
             </div>
-            <button class="example" type="button" aria-label="Enlarge and compare light and dark prompt examples">
-              <img data-dark="/showcase/dark.png" data-light="/showcase/light.png" data-compare alt="Python virtual environment and syntax highlighting in Jovial" loading="lazy" fetchpriority="low" width="1536" height="512">
-            </button>
+            <div class="illustration">
+              <button class="example" type="button" aria-label="Enlarge and compare light and dark prompt examples">
+                <img data-dark="/showcase/dark.png" data-light="/showcase/light.png" data-compare alt="Python virtual environment and syntax highlighting in Jovial" loading="lazy" fetchpriority="low" width="1536" height="512">
+              </button>
+            </div>
           </article>
+        </section>
+        <section class="install" aria-labelledby="install-title">
+          <canvas aria-hidden="true"></canvas>
+          <h2 id="install-title">Make Jovial yours.</h2>
+          <a href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install Jovial <span aria-hidden="true">↗</span></a>
         </section>
         <dialog id="viewer" aria-label="Prompt example">
           <div class="viewer-controls">
@@ -128,8 +149,8 @@
         </dialog>
       </main>
       <footer class="page-footer">
-        <p>Jovial by zthxxx</p>
-        <nav aria-label="Jovial resources"><a href="https://github.com/zthxxx/jovial#features--preview" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/zthxxx/jovial#install" target="_blank" rel="noopener noreferrer">Install</a><a href="https://github.com/zthxxx/jovial/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">License</a></nav>
+        <p><svg aria-hidden="true" viewBox="0 0 32 32"><use href="/favicon.svg#mark" /></svg> Jovial by zthxxx</p>
+        <nav aria-label="Jovial resources"><a href="https://github.com/zthxxx/jovial#features--preview" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://github.com/zthxxx/jovial/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">License</a></nav>
       </footer>
     </div>
     <noscript><p class="noscript">Enable JavaScript to start the terminal. You can also <a href="https://github.com/zthxxx/jovial#features--preview">view Jovial screenshots</a>.</p></noscript>

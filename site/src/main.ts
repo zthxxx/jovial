@@ -17,7 +17,7 @@ import { drawWave } from './wave.ts'
 restoreColorScheme()
 void loadGitHubStars()
 setupShowcase()
-drawWave()
+document.querySelectorAll<HTMLCanvasElement>('#wave, .install canvas').forEach(drawWave)
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const workspace = document.querySelector<HTMLElement>('.workspace')!
