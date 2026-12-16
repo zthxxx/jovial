@@ -124,18 +124,17 @@
   position: absolute;
   inset: 100% calc(var(--pane-crop) / 2) auto;
   border-top: 1px solid;
+  opacity: .58;
 }
 .caliper::before, .caliper::after {
   content: '';
   position: absolute;
-  top: -1em;
-  width: 1.25em;
-  height: 2em;
-  font-size: clamp(9px, 1.5vw, 13px);
-  background:
-    repeating-linear-gradient(90deg, var(--page-bg) 0 1px, transparent 1px 3px) center 24% / 55% 20% no-repeat,
-    currentColor;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 82% 100%, 54% 63%, 0 55%);
+  top: -13px;
+  width: 4px;
+  height: 21px;
+  border: 1px solid;
+  border-radius: 2px 2px 0 100% / 2px 2px 0 48%;
+  background: var(--page-bg);
 }
 .caliper::before { right: 100%; }
 .caliper::after { left: 100%; transform: scaleX(-1); }
@@ -256,4 +255,5 @@ html:has(#viewer[open]) { overflow: hidden; }
   .illustration::before, .illustration::after, .branches { inset: -10% -19%; }
   #benchmark { font-size: 12px; flex-wrap: wrap; gap: 4px 12px; }
   .ruler { top: 0; height: 9px; }
+  .caliper::before, .caliper::after { top: -9px; width: 3px; height: 15px; }
 }
