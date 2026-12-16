@@ -288,7 +288,9 @@ function switchAppearance() {
   void start(false)
 }
 
-element<HTMLButtonElement>('theme-toggle').addEventListener('click', switchAppearance)
+for (const toggle of document.querySelectorAll('[data-theme-toggle]')) {
+  toggle.addEventListener('click', switchAppearance)
+}
 window.addEventListener('pagehide', () => { controller.abort() })
 window.addEventListener('pageshow', (event) => { if (event.persisted) void start() })
 void start(!location.hash)

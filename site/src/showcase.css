@@ -26,6 +26,27 @@
 .showcase a { color: var(--page-accent); text-decoration: underline; text-underline-offset: 3px; }
 .showcase strong { color: var(--page-text); }
 .showcase .async-redraw { color: var(--page-accent); }
+.theme-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 0 16px;
+  min-height: 44px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  color: var(--page-accent);
+  font: 550 14px var(--mono);
+  transition: background-color 120ms ease;
+}
+.theme-demo::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
 .example, .viewer-stage {
   --frame-radius: 12px;
   --frame-border: 2px solid var(--frame-color, rgb(255 255 255 / 72%));

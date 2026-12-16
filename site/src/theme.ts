@@ -24,11 +24,17 @@ export function applyColorScheme(scheme: ColorScheme, remember = false) {
     try { localStorage.setItem(preferenceKey, scheme) } catch { /* The current page keeps the selected theme. */ }
   }
   const next = scheme === 'dark' ? 'light' : 'dark'
-  const button = document.getElementById('theme-toggle')
-  button?.setAttribute('aria-label', `Switch to ${next} theme`)
-  button?.setAttribute('title', `Switch to ${next} theme and restart all terminals`)
-  const label = document.getElementById('theme-toggle-label')
-  if (label) label.textContent = `${next === 'dark' ? 'Dark' : 'Light'} theme`
+  const action = `Switch to ${next} theme`
+  for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+    toggle.title = `${action} and restart all terminals`
+    const label = toggle.querySelector('#theme-toggle-label')
+    if (label) {
+      toggle.setAttribute('aria-label', action)
+      label.textContent = `${next === 'dark' ? 'Dark' : 'Light'} theme`
+    } else {
+      toggle.textContent = action
+    }
+  }
   const pageColor = getComputedStyle(root).getPropertyValue('--page-bg').trim()
   if (pageColor) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor)
 }
