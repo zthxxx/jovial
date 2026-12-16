@@ -1,5 +1,6 @@
 import { groups, validateOption, type Option, type Values } from './options.ts'
 import { colorField } from './colors.ts'
+import { orderFields } from './order.ts'
 import './controls.css'
 
 type Change = (value: string) => void
@@ -12,49 +13,6 @@ function button(action: string, text: string, onclick: () => void) {
   control.textContent = text
   control.onclick = onclick
   return control
-}
-
-function orderedList(option: Option, change: Change) {
-  const list = document.createElement('div')
-  list.className = 'order-items'
-  const update = () => {
-    const checked = list.querySelectorAll<HTMLInputElement>('input:checked')
-    change(Array.from(checked, input => input.value).join(' '))
-  }
-  for (const value of option.initial.split(' ')) {
-    const item = option.choices!.find(entry => entry.value === value)!
-    const row = document.createElement('div')
-    const label = document.createElement('label')
-    const box = document.createElement('input')
-    box.type = 'checkbox'
-    box.value = item.value
-    box.checked = true
-    box.onchange = update
-    label.append(box, item.label)
-
-    function move(forward: boolean) {
-      const target = forward ? row.nextElementSibling : row.previousElementSibling
-      if (!target) return
-      if (forward) target.after(row)
-      else target.before(row)
-      box.focus({ preventScroll: true })
-      row.scrollIntoView({ block: 'nearest' })
-      update()
-    }
-    box.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight')
-    box.onkeydown = event => {
-      if (!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
-      event.preventDefault()
-      move(event.key === 'ArrowRight')
-    }
-    row.append(
-      button('Move ' + item.label + ' earlier', '‹', () => move(false)),
-      label,
-      button('Move ' + item.label + ' later', '›', () => move(true)),
-    )
-    list.append(row)
-  }
-  return list
 }
 
 function field(option: Option, change: Change) {
@@ -79,13 +37,6 @@ function field(option: Option, change: Change) {
     reset.hidden = value === option.initial
     change(value)
   }
-  if (option.kind === 'list') {
-    row.className = 'ordered-list'
-    row.setAttribute('role', 'group')
-    row.setAttribute('aria-labelledby', label.id)
-    row.append(orderedList(option, edit))
-    return row
-  }
   row.className = 'option'
   const input = option.kind === 'select' ? document.createElement('select') : document.createElement('input')
   input.id = 'option-' + option.key
@@ -94,10 +45,6 @@ function field(option: Option, change: Change) {
   label.htmlFor = input.id
   if (input instanceof HTMLSelectElement) {
     for (const item of option.choices!) input.add(new Option(item.label, item.value))
-  } else if (option.kind === 'number') {
-    input.type = 'number'
-    input.min = String(option.min)
-    input.step = String(option.step)
   } else {
     input.autocomplete = 'off'
     input.spellcheck = false
@@ -150,13 +97,21 @@ export function setupOptions(update: (values: Values) => void) {
     size.observe(fields)
     panel.append(hint, fields)
     settings.append(panel)
-    return () => {
-      fields.replaceChildren(...group.options.map(option => field(option, value => {
+    function change(edits: Map<Option, string>) {
+      for (const [option, value] of edits) {
         if (value === option.initial) delete values[option.key]
         else values[option.key] = value
-        tab.toggleAttribute('data-changed', group.options.some(entry => entry.key in values))
-        update(values)
-      })))
+      }
+      tab.toggleAttribute('data-changed', group.options.some(entry => entry.key in values))
+      update(values)
+    }
+    return () => {
+      const inputs = group.options.filter(option => option.kind !== 'list')
+      const lists = group.options.filter(option => option.kind === 'list')
+      fields.replaceChildren(
+        ...inputs.map(option => field(option, value => change(new Map([[option, value]])))),
+        ...orderFields(lists, change),
+      )
       fields.scrollTop = 0
       tab.removeAttribute('data-changed')
     }
