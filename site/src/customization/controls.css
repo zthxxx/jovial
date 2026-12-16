@@ -170,7 +170,7 @@
 .field-heading { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 550; }
 .field-heading button { color: var(--page-accent); padding: 0; width: 22px; height: 24px; border-radius: 4px; }
 .prompt-editor :focus-visible { outline-width: 2px; outline-offset: 1px; }
-#output-tabs button { gap: 8px; font-size: 13px; }
+#output-tabs button { gap: 8px; }
 #custom-terminal { background-color: var(--terminal-bg); }
 .order-items, .order-items > div {
   display: flex;
@@ -273,7 +273,6 @@
   .filter-settings { grid-row: 1; width: 100%; }
   .mode-picker button { flex: 1; height: 30px; }
   #option-groups button { flex-direction: column; font-size: 11px; white-space: nowrap; gap: 3px; height: 44px; }
-  #output-tabs button { font-size: 12px; }
   #output-tabs svg { display: none; }
   .prompt-editor #reset-options { padding: 6px; }
   .order-items { gap: 19px; }

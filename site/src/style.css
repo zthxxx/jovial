@@ -33,11 +33,12 @@ button:not(:disabled):hover { background: var(--raised); }
 .terminal-bar { height: 49px; padding: 0 10px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #191919; }
 .terminal-navigation { display: flex; align-items: stretch; flex: 1; min-width: 0; height: 100%; }
 .terminal-tabs { display: flex; align-items: stretch; overflow-x: auto; min-width: 0; scrollbar-width: thin; scrollbar-color: #555 #191919; }
-.terminal-tab-item { position: relative; max-width: 100%; display: flex; align-items: stretch; flex: 0 0 auto; color: var(--faint); }
-.terminal-tab-item[data-selected] { background: var(--surface); color: var(--text); }
+.terminal-tabs > * { position: relative; flex: 0 0 auto; color: var(--terminal-faint); }
+.terminal-tabs > :is([data-selected], button[aria-selected=true]) { background: var(--terminal-bg); color: var(--terminal-fg); }
+.terminal-tabs > :is([data-selected], button[aria-selected=true])::before { z-index: 1; content: ''; position: absolute; pointer-events: none; inset: auto 0 0; height: 2px; background: currentColor; }
+.terminal-tabs > :not(:last-child)::after { z-index: 1; content: ''; position: absolute; pointer-events: none; right: 0; top: 25%; height: 50%; width: 1px; background: var(--terminal-divider); }
+.terminal-tab-item { max-width: 100%; display: flex; align-items: stretch; }
 .terminal-tab { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 220px; padding: 0 8px 0 12px; font-size: 12px; color: inherit; white-space: nowrap; }
-.terminal-tab-item[data-selected]::before { content: ''; position: absolute; z-index: 1; pointer-events: none; inset: auto 0 0; height: 2px; background: var(--text); }
-.terminal-tab-item:not(:last-child)::after { content: ''; position: absolute; z-index: 1; pointer-events: none; right: 0; top: 25%; height: 50%; width: 1px; background: var(--terminal-divider); }
 .terminal-tab-close { width: 25px; flex: 0 0 25px; padding: 0; font-size: 17px; color: inherit; }
 #new-terminal { flex: 0 0 34px; font-size: 22px; color: var(--muted); padding: 0; }
 .terminal-panel { position: absolute; inset: 0; }

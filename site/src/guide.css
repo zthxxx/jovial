@@ -88,9 +88,10 @@
   overflow: hidden;
   background: var(--terminal-bg);
 }
-.custom-output .snippet-head { padding: 0 14px 0 20px; background: var(--terminal-bar); min-height: 50px; }
-#output-tabs { margin: 0; border: 0; flex-wrap: nowrap; }
-#output-tabs button { height: 50px; }
+.custom-output .snippet-head { padding-right: 14px; background: var(--terminal-bar); min-height: 50px; }
+#output-tabs button { height: 50px; padding: 0 20px; font: 600 13px var(--mono); }
+#output-tabs button[aria-selected=false]:hover { color: var(--terminal-fg); background: var(--terminal-hover); }
+#output-tabs button:focus-visible { outline-offset: -4px; }
 .custom-output .select-field { max-width: 46%; }
 .select-field {
   position: relative;
@@ -151,7 +152,8 @@
   #agent-prompt, .instructions pre, #config-panel { font-size: 13px; }
   .instructions pre { display: flex; flex-direction: column; padding: 14px; gap: 8px; }
   .copy-snippet { position: static; align-self: flex-end; }
-  .custom-output .snippet-head { padding: 0 8px 0 12px; }
+  .custom-output .snippet-head { padding-right: 8px; }
+  #output-tabs button { padding-inline: clamp(9px, 5vw - 7px, 16px); font-size: 12px; }
   #customization .select-field select { padding-inline: 10px 29px; }
   .select-field::after { right: 11px; }
   #config-panel { padding: 12px; }
