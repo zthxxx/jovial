@@ -23,6 +23,7 @@ function drag(start: PointerEvent, item: HTMLElement, commit: (index: number) =>
   const from = items.indexOf(item)
   const origin = slots[from]!
   let to = from
+  let placeholder = origin
   const listeners = new AbortController()
   const { signal } = listeners
   grid.setPointerCapture(start.pointerId)
@@ -34,7 +35,8 @@ function drag(start: PointerEvent, item: HTMLElement, commit: (index: number) =>
     grid.releasePointerCapture(start.pointerId)
     grid.removeAttribute('data-dragging')
     item.classList.remove('dragging')
-    for (const node of items) node.style.removeProperty('translate')
+    for (const node of items) node.style.removeProperty('order')
+    item.style.removeProperty('translate')
     if (accept && from !== to) commit(to)
   }
 
@@ -42,23 +44,33 @@ function drag(start: PointerEvent, item: HTMLElement, commit: (index: number) =>
     if (event.pointerId !== start.pointerId) return
     const dx = event.clientX - start.clientX
     const dy = event.clientY - start.clientY
-    item.style.translate = dx + 'px ' + dy + 'px'
     let nearest = Infinity
+    let target = from
     for (const [index, slot] of slots.entries()) {
       const distance = Math.hypot(origin.x + dx - slot.x, origin.y + dy - slot.y)
       if (distance < nearest) {
-        to = index
+        target = index
         nearest = distance
       }
     }
-    const sorted = items.filter(node => node !== item)
-    sorted.splice(to, 0, item)
-    for (const [index, node] of sorted.entries()) {
-      if (node === item) continue
-      const old = slots[items.indexOf(node)]!
-      const next = slots[index]!
-      node.style.translate = (next.x - old.x) + 'px ' + (next.y - old.y) + 'px'
+    if (target !== to) {
+      to = target
+      // Tags have different widths. Let flexbox place them, including row wraps.
+      const sorted = items.filter(node => node !== item)
+      sorted.splice(to, 0, item)
+      const before = sorted.map(node => node.getBoundingClientRect())
+      item.style.removeProperty('translate')
+      sorted.forEach((node, i) => { node.style.order = String(i) })
+      placeholder = item.getBoundingClientRect()
+      sorted.forEach((node, i) => {
+        if (node === item) return
+        const next = node.getBoundingClientRect()
+        const x = before[i]!.x - next.x
+        const y = before[i]!.y - next.y
+        if (x || y) node.animate([{ translate: x + 'px ' + y + 'px' }, { translate: 'none' }], { duration: 130, easing: 'ease-out' })
+      })
     }
+    item.style.translate = (origin.x + dx - placeholder.x) + 'px ' + (origin.y + dy - placeholder.y) + 'px'
   }, { signal })
   grid.addEventListener('pointerup', event => {
     if (event.pointerId === start.pointerId) finish(true)
@@ -176,8 +188,6 @@ export function orderFields(options: readonly Option[], change: (edits: Map<Opti
         const container = off ? muted : visible
         container.append(item)
       }
-      visible.style.flexGrow = String(visible.childElementCount)
-      muted.style.flexGrow = String(muted.childElementCount)
       muted.hidden = !muted.childElementCount
       return value
     }
