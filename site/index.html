@@ -84,7 +84,7 @@
               <p id="benchmark">On an Apple M5 Pro, the median prompt redraw took <strong>1.65 ms</strong> across 100 runs in a repository with 100,000 tracked files. <a href="https://github.com/zthxxx/jovial#benchmark">See the benchmark ↗</a></p>
             </div>
             <button class="example" type="button" aria-label="Enlarge slow-motion Git status replay">
-              <video data-src="/showcase/git.mp4" data-poster="/showcase/git.png" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
+              <video data-dark="/showcase/git.mp4" data-light="/showcase/git-light.mp4" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
             </button>
           </article>
           <article id="two-lines">
@@ -94,7 +94,7 @@
               <p>Jovial keeps the path and Git status on the first line. <strong>The second line is yours.</strong> Follow the arrows in the example. Even four folders deep, you start at the same spot on the left with a full line for your command.</p>
             </div>
             <button class="example" type="button" aria-label="Enlarge two-line prompt example">
-              <img data-src="/showcase/two-lines.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
+              <img data-dark="/showcase/two-lines.png" data-light="/showcase/two-lines-light.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
             </button>
           </article>
           <article>
@@ -103,8 +103,8 @@
               <p>In a narrow terminal, Jovial hides the clock and lower-priority details first. Your path takes priority. Widen it again and the extra details return.</p>
             </div>
             <button class="example animated responsive" type="button" aria-label="Enlarge wide and narrow prompt examples">
-              <img data-src="/showcase/wide.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
-              <img data-src="/showcase/narrow.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
+              <img data-dark="/showcase/wide.png" data-light="/showcase/wide-light.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
+              <img data-dark="/showcase/narrow.png" data-light="/showcase/narrow-light.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
             </button>
           </article>
           <article>
@@ -112,9 +112,8 @@
               <h3>Colors that read the room.</h3>
               <p>Jovial checks your terminal’s background when Zsh starts. It picks a palette for light or dark so paths, branches and Python environments stay easy to spot.</p>
             </div>
-            <button class="example animated" type="button" aria-label="Enlarge light and dark prompt examples">
-              <img data-src="/showcase/dark.png" alt="Python virtual environment in the dark prompt palette" loading="lazy" fetchpriority="low" width="1536" height="512">
-              <img data-src="/showcase/light.png" alt="The same Python environment on a light background" loading="lazy" fetchpriority="low" width="1536" height="512">
+            <button class="example" type="button" aria-label="Enlarge and compare light and dark prompt examples">
+              <img data-dark="/showcase/dark.png" data-light="/showcase/light.png" data-compare alt="Python virtual environment and syntax highlighting in Jovial" loading="lazy" fetchpriority="low" width="1536" height="512">
             </button>
           </article>
         </section>

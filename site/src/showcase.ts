@@ -1,4 +1,9 @@
 import './showcase.css'
+import { getColorScheme, type ColorScheme } from './theme.ts'
+
+function source(media: HTMLImageElement | HTMLVideoElement, scheme = getColorScheme()) {
+  return media.dataset[scheme]!
+}
 
 export function setupShowcase() {
   const viewer = document.querySelector<HTMLDialogElement>('#viewer')!
@@ -13,6 +18,7 @@ export function setupShowcase() {
   const minus = viewer.querySelector<HTMLButtonElement>('#zoom-out')!
   let origin: HTMLButtonElement
   let frames: HTMLImageElement[] = []
+  let palette: ColorScheme = getColorScheme()
   let index = 0
   let scale = 1
   let zoomFrame = 0
@@ -38,8 +44,23 @@ export function setupShowcase() {
 
   function showFrame() {
     const frame = frames[index]!
-    image.src = frame.dataset.src!
+    image.src = source(frame, palette)
     image.alt = frame.alt
+    swap.hidden = frames.length < 2 && !frame.hasAttribute('data-compare')
+    swap.textContent = frame.hasAttribute('data-compare')
+      ? (palette === 'dark' ? 'View light' : 'View dark')
+      : 'Switch view'
+  }
+
+  // Both recordings have the same timeline. Keep the Git update at the same point
+  // when changing palettes or moving between the thumbnail and the viewer.
+  function setRecording(video: HTMLVideoElement, time = video.currentTime) {
+    const url = source(clip)
+    if (video.getAttribute('src') !== url) {
+      video.poster = url.replace(/\.mp4$/, '.png')
+      video.src = url
+    }
+    if (time !== video.currentTime) video.currentTime = time
   }
 
   let clipVisible = false
@@ -48,10 +69,7 @@ export function setupShowcase() {
       clip.pause()
       return
     }
-    if (!clip.src) {
-      clip.poster = clip.dataset.poster!
-      clip.src = clip.dataset.src!
-    }
+    setRecording(clip)
     void clip.play().catch(() => {}) // The viewer also offers manual playback.
   }
 
@@ -99,33 +117,56 @@ export function setupShowcase() {
     motion.onfinish = () => viewer.close()
   }
 
+  async function loadImages(example: Element) {
+    const scheme = getColorScheme()
+    const images = Array.from(example.querySelectorAll('img'))
+    example.classList.remove('loaded')
+    for (const img of images) img.src = source(img, scheme)
+    // Hold the width animation until both frames use the new palette.
+    await Promise.allSettled(images.map(img => img.decode()))
+    if (scheme === getColorScheme()) example.classList.add('loaded')
+  }
+
   // Native lazy loading starts several screens ahead, competing with the boot bundles.
+  const loadedExamples = new Set<Element>()
   const near = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
       near.unobserve(entry.target)
-      const images = Array.from(entry.target.querySelectorAll('img'))
-      for (const img of images) img.src = img.dataset.src!
-      // Reveal both frames together so a slow second image cannot flash its alt text.
-      void Promise.allSettled(images.map(img => img.decode())).then(() => {
-        entry.target.classList.add('loaded')
-      })
+      loadedExamples.add(entry.target)
+      void loadImages(entry.target)
     }
   }, { rootMargin: '80px' })
+
+  new MutationObserver(() => {
+    for (const example of loadedExamples) void loadImages(example)
+    if (clip.src) setRecording(clip)
+    syncClip()
+    if (!viewer.open) return
+    palette = getColorScheme()
+    if (preview === image) {
+      showFrame()
+    } else {
+      const playing = !replay.paused
+      setRecording(replay)
+      if (playing) void replay.play().catch(() => { playback.textContent = 'Play' })
+    }
+  }).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+
   for (const example of document.querySelectorAll<HTMLButtonElement>('.example')) {
     if (!example.contains(clip)) near.observe(example)
     example.addEventListener('click', () => {
       origin = example
+      palette = getColorScheme()
       frames = Array.from(example.querySelectorAll('img'))
       index = frames.length === 2 && Number(getComputedStyle(frames[1]!).opacity) >= .5 ? 1 : 0
       const isReplay = example.contains(clip)
       preview = isReplay ? replay : image
       image.hidden = isReplay
       replay.hidden = playback.hidden = !isReplay
-      swap.hidden = frames.length !== 2
       if (isReplay) {
-        if (!replay.src) replay.src = clip.dataset.src!
-        replay.currentTime = clip.currentTime
+        swap.hidden = true
+        setRecording(replay, clip.currentTime)
       } else {
         showFrame()
       }
@@ -143,7 +184,8 @@ export function setupShowcase() {
     })
   }
   swap.onclick = () => {
-    index = 1 - index
+    if (frames.length === 2) index = 1 - index
+    else palette = palette === 'dark' ? 'light' : 'dark'
     showFrame()
     preview.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 180 })
   }
