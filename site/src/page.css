@@ -39,7 +39,39 @@
 }
 .workspace { font-family: var(--mono); }
 .header, nav, .brand, .explore, .demos { display: flex; align-items: center; }
-.header { justify-content: space-between; padding-top: 24px; font: 500 15px var(--mono); }
+html { scroll-padding-top: 62px; }
+.header {
+  --header-height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  justify-content: space-between;
+  height: var(--header-height);
+  padding-top: 24px;
+  font: 500 15px var(--mono);
+  transition: height 160ms, padding-top 160ms, margin-bottom 160ms;
+}
+.header::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: color-mix(in srgb, var(--page-bg) 92%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--page-muted) 24%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms;
+}
+.header.compact {
+  height: 48px;
+  padding-top: 0;
+  /* Keep the terminal in place while the header contracts. */
+  margin-bottom: calc(var(--header-height) - 48px);
+}
+.header.compact::before { opacity: 1; }
+.header .brand { transform-origin: left center; transition: transform 160ms; }
+.header.compact .brand { transform: scale(.84); }
 .brand { gap: 7px; font: 760 31px/1 var(--mono); letter-spacing: -.07em; }
 .brand-mark { width: 32px; height: 32px; color: var(--page-accent); }
 .brand:hover { text-decoration: none; }
@@ -66,7 +98,7 @@
 .intro h1 em { color: var(--page-accent); font-style: normal; }
 .intro p { margin: 24px 0 0; color: var(--page-muted); font-size: clamp(17px, 1.48vw, 21px); line-height: 1.55; letter-spacing: -.012em; }
 .intro p a { color: var(--page-text); text-decoration: underline; text-decoration-color: var(--page-accent); text-underline-offset: .22em; }
-.intro .speed { font-family: var(--mono); font-weight: 750; color: var(--page-accent); white-space: nowrap; text-decoration: none; }
+.intro .speed { margin-inline: .14em; font-family: var(--mono); font-weight: 750; color: var(--page-accent); white-space: nowrap; text-decoration: none; }
 .explore { gap: 22px; margin-bottom: 15px; font-size: 15px; font-weight: 550; }
 .demos { flex-wrap: wrap; gap: 8px; }
 .demos button {
@@ -214,7 +246,7 @@ body::after {
 }
 @media (max-width: 760px) {
   .shell { width: calc(100% - 32px); }
-  .header { padding-top: 12px; font-size: 13px; }
+  .header { --header-height: 56px; padding-top: 12px; font-size: 13px; }
   .brand { font-size: 25px; gap: 3px; }
   .brand-mark { width: 26px; height: 26px; }
   .page-nav { gap: 10px; }

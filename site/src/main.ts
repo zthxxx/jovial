@@ -19,6 +19,13 @@ void loadGitHubStars()
 setupShowcase()
 document.querySelectorAll<HTMLCanvasElement>('#wave, .install canvas').forEach(drawWave)
 
+const header = document.querySelector<HTMLElement>('.header')!
+function updateHeader() {
+  header.classList.toggle('compact', window.scrollY > 12)
+}
+updateHeader()
+window.addEventListener('scroll', updateHeader, { passive: true })
+
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const workspace = document.querySelector<HTMLElement>('.workspace')!
 const body = document.querySelector<HTMLElement>('.terminal-body')!

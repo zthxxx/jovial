@@ -27,13 +27,11 @@ export function applyColorScheme(scheme: ColorScheme, remember = false) {
   const action = `Switch to ${next} theme`
   for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
     toggle.title = `${action} and restart all terminals`
-    const label = toggle.querySelector('#theme-toggle-label')
-    if (label) {
-      toggle.setAttribute('aria-label', action)
-      label.textContent = `${next === 'dark' ? 'Dark' : 'Light'} theme`
-    } else {
-      toggle.textContent = action
-    }
+    toggle.setAttribute('aria-label', action)
+    const label = toggle.querySelector('span')!
+    label.textContent = label.id === 'theme-toggle-label'
+      ? `${next === 'dark' ? 'Dark' : 'Light'} theme`
+      : action
   }
   const pageColor = getComputedStyle(root).getPropertyValue('--page-bg').trim()
   if (pageColor) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pageColor)

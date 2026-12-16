@@ -31,8 +31,8 @@
             <span class="github-star-badge"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m10 2 2.45 4.96 5.47.8-3.96 3.86.94 5.46L10 14.5l-4.9 2.58.94-5.46L2.08 7.76l5.47-.8Z" /></svg><span id="github-star-count">Star</span></span>
           </a>
           <button id="theme-toggle" class="theme-toggle" data-theme-toggle type="button" aria-label="Switch to light theme" title="Switch to light theme">
-            <svg class="theme-icon theme-icon-light" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-            <svg class="theme-icon theme-icon-dark" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.6 13.2A8.8 8.8 0 0 1 10.8 3.4 8.8 8.8 0 1 0 20.6 13.2Z"/></svg>
+            <svg class="theme-icon theme-icon-light" aria-hidden="true" viewBox="0 0 24 24"><g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></g></svg>
+            <svg class="theme-icon theme-icon-dark" aria-hidden="true" viewBox="0 0 24 24"><path id="moon" d="M20.6 13.2A8.8 8.8 0 0 1 10.8 3.4 8.8 8.8 0 1 0 20.6 13.2Z"/></svg>
             <span id="theme-toggle-label">Light theme</span>
           </button>
         </nav>
@@ -42,7 +42,7 @@
           <canvas id="wave" aria-hidden="true"></canvas>
           <h1 id="page-title">Two lines.<br>One <em>fast</em> Zsh prompt.</h1>
           <p>Your path grows on line one. <a href="#two-lines">Type from the same spot on line two.</a><br>
-            <a href="#async-rendering">Asynchronous rendering</a> redraws the prompt in <a class="speed" href="#benchmark">~2 ms</a> in a 100,000-file repo.</p>
+            <a href="#async-rendering">Asynchronous rendering</a> redraws the prompt in <a class="speed" href="#benchmark">~2ms</a> in a 100,000-file repo.</p>
         </section>
         <div class="explore" role="group" aria-labelledby="command-detail">
           <span id="command-detail">Run a command</span>
@@ -99,6 +99,7 @@
               </a>
             </div>
             <div class="illustration">
+              <span class="branches" aria-hidden="true"></span>
               <button class="example" type="button" aria-label="Enlarge slow-motion Git status replay">
                 <video data-dark="/showcase/git.mp4" data-light="/showcase/git-light.mp4" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
               </button>
@@ -111,7 +112,7 @@
               <p>Split your terminal and Jovial hides the clock and less important details first. <strong>Your path stays in view.</strong> Widen the pane and the details return.</p>
             </div>
             <div class="illustration">
-              <span class="ruler" aria-hidden="true"></span>
+              <span class="ruler" aria-hidden="true"><span class="caliper"></span></span>
               <button class="example animated responsive" type="button" aria-label="Enlarge wide and narrow prompt examples">
                 <img data-dark="/showcase/wide.png" data-light="/showcase/wide-light.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
                 <img data-dark="/showcase/narrow.png" data-light="/showcase/narrow-light.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
@@ -123,7 +124,11 @@
               <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path fill="currentColor" d="M16 4a12 12 0 0 1 0 24Z"/></svg>
               <h3>Matches light and dark backgrounds</h3>
               <p>Jovial reads your terminal’s background when Zsh starts and picks a palette that keeps paths, branches and Python environments easy to spot.</p>
-              <button class="theme-demo" type="button" data-theme-toggle>Switch to light theme</button>
+              <button class="theme-demo" type="button" data-theme-toggle>
+                <svg class="theme-icon theme-icon-light" aria-hidden="true" viewBox="0 0 24 24"><use href="#sun"/></svg>
+                <svg class="theme-icon theme-icon-dark" aria-hidden="true" viewBox="0 0 24 24"><use href="#moon"/></svg>
+                <span>Switch to light theme</span>
+              </button>
             </div>
             <div class="illustration">
               <button class="example" type="button" aria-label="Enlarge and compare light and dark prompt examples">

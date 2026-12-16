@@ -1,15 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" preserveAspectRatio="none" fill="none">
   <defs>
-    <linearGradient id="trace" gradientUnits="userSpaceOnUse" x2="1000">
-      <stop stop-color="#9281ff"/>
-      <stop offset=".5" stop-color="#f8caff"/>
-      <stop offset="1" stop-color="#978aff"/>
-    </linearGradient>
-    <g id="track" stroke="url(#trace)" stroke-width="1.5">
+    <g id="track" stroke="white" stroke-width="1.5">
       <path d="M0 88H220C330 88 300 50 410 50H1000"/>
       <path d="M0 88H300C420 88 350 69 550 69H1000"/>
       <path d="M0 88H1000"/>
-      <g fill="#bf9eff" stroke="#ede4ff">
+      <g fill="white">
         <circle cx="272" cy="83" r="5"/>
         <circle cx="535" cy="50" r="5"/>
         <circle cx="695" cy="69" r="5"/>
