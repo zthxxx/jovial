@@ -26,8 +26,9 @@ tasks:
       - task --list-all
 
   lint:
-    desc: syntax-check the theme and plugin files (zsh -n)
+    desc: syntax-check the theme, plugin and installer
     cmds:
+      - bash -n installer.sh
       - zsh -n jovial.zsh-theme
       - zsh -n jovial.plugin.zsh
 
@@ -56,9 +57,15 @@ tasks:
       - python3 dev/integration/session-test.py jovial.zsh-theme
 
   e2e:
-    desc: 'run `task test` isolated in docker compose (repo mounted read-only, no network)'
+    desc: 'run the shell and installer suites in isolated Docker containers'
     cmds:
       - docker compose -f dev/e2e/compose.yaml run --build --rm check
+      - task: e2e:installer
+
+  e2e:installer:
+    desc: 'test installer.sh with Oh My Zsh, Zinit, Antigen and plain Zsh in Docker'
+    cmds:
+      - docker compose -f dev/e2e/compose.yaml run --build --rm installer
 
   bench:
     desc: 'local benchmark: time 10 prompt renders of the working-tree theme'
