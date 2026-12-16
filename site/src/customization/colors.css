@@ -1,30 +1,83 @@
-.color-field {
-  position: relative;
-  min-width: 0;
+.palette-editor {
+  --color-edge: color-mix(in srgb, var(--page-muted) 20%, transparent);
+  --color-focus: color-mix(in srgb, var(--page-accent) 15%, transparent);
+  container-type: inline-size;
+  color: var(--page-text);
+  font-size: 13px;
 }
-.color-field input:first-child { padding-right: 42px; }
-.color-field input[type='color'] {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 38px;
-  height: 38px;
-  padding: 8px;
-  border: 0;
+.palette-tools, .palette-tools > div, .palette-value {
+  display: flex;
+  align-items: center;
+}
+.palette-tools { gap: 10px; flex-wrap: wrap; color: var(--page-muted); }
+.palette-tools > div, .palette-value {
+  border-radius: 5px;
+  background: var(--page-bg);
+  border: 1px solid var(--color-edge);
+}
+.palette-editor button {
+  height: 28px;
+  border-radius: 5px;
+  color: var(--page-muted);
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  padding: 0 9px;
+}
+.palette-editor button[aria-pressed=true] { background: var(--color-focus); color: var(--page-accent); }
+.palette-editor button:not(:disabled):hover { background: var(--page-hover); color: var(--page-text); }
+.palette-source { margin-left: auto; border: 1px solid var(--color-edge); }
+.palette-sections { display: grid; gap: 0 24px; }
+.palette-editor h4 {
+  margin: 14px 0 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-edge);
+  font-size: 12px;
+  color: var(--page-muted);
+  font-weight: 600;
+}
+.palette-row {
+  display: grid;
+  align-items: center;
+  gap: 0 4px;
+  grid-template-columns: minmax(0, 1fr) 105px repeat(3, 28px);
+  min-height: 36px;
+}
+.palette-row > span { overflow-wrap: anywhere; }
+.palette-row button { padding: 0; }
+.palette-row .bold { font-size: 14px; font-weight: 700; }
+.palette-row .reset { font-size: 15px; }
+.palette-row .reset:disabled { visibility: hidden; }
+.palette-row svg { width: 14px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.palette-value { height: 28px; padding: 0 5px; gap: 6px; }
+.palette-value:focus-within { border-color: var(--page-accent); }
+.palette-value:has([aria-invalid]) { border-color: light-dark(#b03529, #ff988d); }
+.palette-value input { min-width: 0; border: none; padding: 0; background: transparent; color: inherit; font: 12px var(--mono); }
+.palette-value input[type=text] { width: 100%; outline: none; }
+.palette-value input[type=color] {
+  flex: none;
+  width: 17px;
+  height: 17px;
   cursor: pointer;
-  background: transparent;
+  border-radius: 3px;
+  overflow: hidden;
 }
-.color-field input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
-.color-field input[type='color']::-webkit-color-swatch {
-  border: 1px solid color-mix(in srgb, var(--page-text) 28%, transparent);
-  border-radius: 5px;
+.palette-value input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.palette-value input[type=color]::-webkit-color-swatch { border: none; }
+.palette-value input[type=color]::-moz-color-swatch { border: none; }
+.palette-value .unset { opacity: .4; }
+.palette-row small:not(:empty) { grid-column: 1 / -1; margin-bottom: 4px; color: light-dark(#b03529, #ff988d); }
+@container (min-width: 640px) {
+  .palette-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.color-field input[type='color']::-moz-color-swatch {
-  border: 1px solid color-mix(in srgb, var(--page-text) 28%, transparent);
-  border-radius: 5px;
+@container (min-width: 360px) {
+  .codes .palette-row { grid-template-columns: minmax(0, 1fr) 152px repeat(3, 28px); }
 }
-.color-field .unset::-webkit-color-swatch { background: var(--empty-swatch) !important; }
-.color-field .unset::-moz-color-swatch { background: var(--empty-swatch) !important; }
-.color-field .unset {
-  --empty-swatch: linear-gradient(135deg, transparent 46%, var(--page-muted) 48% 52%, transparent 54%);
+@container (max-width: 480px) {
+  .palette-tools span { order: 1; width: 100%; }
+}
+@container (max-width: 320px) {
+  .palette-row { grid-template-columns: minmax(0, 1fr) 90px repeat(3, 24px); font-size: 12px; min-height: 40px; }
+  .palette-value { gap: 4px; padding: 0 4px; }
+  .palette-value input { font-size: 11px; }
 }
