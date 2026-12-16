@@ -1,0 +1,96 @@
+import { $ } from 'bun'
+import { expect, test } from 'bun:test'
+import { fileURLToPath } from 'node:url'
+import { generateConfig, groups, previewConfig, validateOption, type Values } from './options.ts'
+
+const options = groups.flatMap(group => group.options)
+const theme = fileURLToPath(new URL('../../../jovial.zsh-theme', import.meta.url))
+
+async function runTheme(values: Values, probe: string) {
+  const { before, after } = previewConfig(values)
+  const script = `
+    unset JOVIAL_THEME_MODE JOVIAL_THEME_DETECT_TIMEOUT COLORFGBG DISABLE_UNTRACKED_FILES_DIRTY
+    ${before}
+    source "$1" || exit 1
+    ${after}
+    ${probe}
+  `
+  const result = await $`zsh -f -c ${script} zsh ${theme}`.quiet()
+  expect(result.stderr.toString()).toBe('')
+  return result.text().split('\n').slice(0, -1)
+}
+
+test('all defaults and palette keys agree with the actual theme', async () => {
+  const rows = await runTheme({}, `
+    print -r -- "JOVIAL_THEME_MODE=\${JOVIAL_THEME_MODE:-auto}"
+    printf 'JOVIAL_THEME_DETECT_TIMEOUT=%g\\n' "$JOVIAL_THEME_DETECT_TIMEOUT"
+    print -r -- "DISABLE_UNTRACKED_FILES_DIRTY=\${DISABLE_UNTRACKED_FILES_DIRTY:-false}"
+    for var in JOVIAL_EXEC_THRESHOLD_SECONDS JOVIAL_PROMPT_ORDER JOVIAL_PROMPT_PRIORITY JOVIAL_DEV_ENV_DETECT_FUNCS; do
+      print -r -- "$var=\${(P)var}"
+    done
+    for var in JOVIAL_SYMBOL JOVIAL_AFFIXES JOVIAL_PALETTE_DARK JOVIAL_PALETTE_LIGHT; do
+      for key value in "\${(@kvP)var}"; do
+        print -r -- "\${var}[$key]=$value"
+      done
+    done
+    for key in "\${(@k)JOVIAL_PALETTE_DARK}"; do
+      print -r -- "JOVIAL_PALETTE[$key]="
+    done
+  `)
+  expect(options.map(option => `${option.key}=${option.initial}`).sort()).toEqual(rows.sort())
+  for (const option of options) expect(validateOption(option, option.initial)).toBeUndefined()
+})
+
+test('unchanged settings use Jovial defaults and leave only comments to copy', () => {
+  const defaults = Object.fromEntries(options.map(option => [option.key, option.initial]))
+  expect(previewConfig(defaults)).toEqual({ before: '', after: '' })
+  expect(generateConfig(defaults).split('\n').every(line => line.startsWith('#'))).toBe(true)
+})
+
+test('the copied overrides and preview use the same ordering and preserve literal strings', async () => {
+  const values = {
+    JOVIAL_THEME_MODE: 'light',
+    JOVIAL_THEME_DETECT_TIMEOUT: '0.05',
+    JOVIAL_EXEC_THRESHOLD_SECONDS: '-1',
+    JOVIAL_DEV_ENV_DETECT_FUNCS: '',
+    JOVIAL_PROMPT_ORDER: 'user path',
+    'JOVIAL_SYMBOL[arrow]': "you're →",
+    'JOVIAL_AFFIXES[user.prefix]': ' ${JOVIAL_PALETTE[normal]}as ',
+    'JOVIAL_PALETTE_LIGHT[normal]': '%B%F{50}',
+    'JOVIAL_PALETTE_DARK[path]': '%F{23}',
+    'JOVIAL_PALETTE[path]': '%F{65}',
+  }
+  const { before, after } = previewConfig(values)
+  expect(before).toBe('JOVIAL_THEME_MODE=light')
+  expect(generateConfig(values)).toContain(before)
+  expect(generateConfig(values)).toContain(after)
+  expect(await runTheme(values, `
+    @jov.apply-theme-mode
+    @jov.init-affix
+    print -r -- "$JOVIAL_THEME_MODE" "\${JOVIAL_AFFIXES[user.prefix]}" "\${JOVIAL_SYMBOL[arrow]}"
+    print -r -- "\${JOVIAL_PALETTE_DARK[path]}" "\${JOVIAL_PALETTE_LIGHT[path]}"
+    print -r -- "\${#JOVIAL_DEV_ENV_DETECT_FUNCS}" "\${JOVIAL_PROMPT_ORDER[*]}"
+    printf '%g %d\\n' "$JOVIAL_THEME_DETECT_TIMEOUT" "$JOVIAL_EXEC_THRESHOLD_SECONDS"
+  `)).toEqual(["light  %B%F{50}as  you're →", '%F{65} %F{65}', '0 user path', '0.05 -1'])
+})
+
+test('configuration cannot introduce extra statements or execute arbitrary expansions', () => {
+  const invalid: [string, string][] = [
+    ['JOVIAL_AFFIXES[host.prefix]', '$(date)'],
+    ['JOVIAL_AFFIXES[user.suffix]', '${JOVIAL_PALETTE[$(date)]}'],
+    ['JOVIAL_AFFIXES[username]', '"; date; "'],
+    ['JOVIAL_AFFIXES[user.prefix]', '`date`'],
+    ['JOVIAL_SYMBOL[arrow]', 'x\nfoo'],
+    ['JOVIAL_EXEC_THRESHOLD_SECONDS', '2+1'],
+    ['JOVIAL_THEME_DETECT_TIMEOUT', '-1'],
+    ['JOVIAL_THEME_MODE', 'dark; ls'],
+    ['JOVIAL_PROMPT_PRIORITY', 'user user'],
+    ['JOVIAL_DEV_ENV_DETECT_FUNCS', 'date'],
+  ]
+  for (const [key, value] of invalid) {
+    expect(validateOption(options.find(option => option.key === key)!, value)).toBeTruthy()
+    expect(() => previewConfig({ [key]: value })).toThrow()
+    expect(() => generateConfig({ [key]: value })).toThrow()
+  }
+  expect(previewConfig({ 'other command': 'ignored' })).toEqual({ before: '', after: '' })
+})
