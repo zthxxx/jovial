@@ -70,24 +70,25 @@
   height: 28px;
   font-size: 13px;
 }
-.format-edit input { font-family: var(--mono); }
 .format-edit input::placeholder { color: var(--page-muted); opacity: .58; }
 .format-panel .format-edit :is(input, select):hover { border-color: var(--page-muted); }
 .format-panel :focus-visible { outline: 1px solid var(--page-accent); outline-offset: 1px; }
 .format-reset { padding: 0; width: 19px; height: 24px; color: var(--page-accent); }
 .format-field small { grid-column: 1 / -1; color: light-dark(#a43131, #ffa4a4); }
 .format-field small:empty { display: none; }
-@container (width < 660px) {
+@container (width < 720px) {
   .format-presets { grid-template-columns: 1fr; }
   .format-pair > span:first-child { flex-basis: 27%; overflow-wrap: anywhere; }
 }
 @container (width < 460px) {
-  .format-preset > span { flex-basis: 74px; }
   .format-field { position: relative; grid-template-columns: minmax(0, 1fr); }
   .format-field:has(.format-reset:not([hidden])) { padding-right: 20px; }
   .format-reset { position: absolute; top: 2px; right: 0; }
   .format-pair { gap: 5px; }
   .format-panel .format-edit :is(input, select) { height: 34px; }
+}
+@container (width < 330px) {
+  .format-preset { display: grid; gap: 4px; }
 }
 .format-panel .format-sample {
   flex: 0 0 24%;

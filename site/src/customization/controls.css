@@ -1,3 +1,8 @@
+.prompt-editor, #import-dialog, .ansi-picker {
+  font-family: var(--mono);
+}
+.prompt-editor :where(input, select, option) { font-family: inherit; }
+
 .prompt-editor {
   --panel-edge: color-mix(in srgb, var(--page-muted) 17%, transparent);
   --panel-active: color-mix(in srgb, var(--page-accent) 12%, transparent);
@@ -266,7 +271,7 @@
   .editor-bar { padding: 10px; gap: 8px; }
   .mode-picker button { padding: 0 8px; }
 }
-@media (max-width: 660px) {
+@media (max-width: 700px) {
   .editor-bar { display: grid; grid-template-columns: 1fr auto auto; }
   #edit-count { display: none; }
   .mode-picker { grid-row: 2; grid-column: 1 / -1; }
@@ -283,9 +288,15 @@
   .order-item button { height: 36px; }
   .order-item .grip { width: 28px; }
 }
-@media (max-width: 389px) {
+@media (max-width: 440px) {
   .editor-bar { gap: 5px; padding: 7px; }
+  .editor-bar button, #reset-options { font-size: 12px; }
   #import-options { padding: 7px; }
   #reset-options svg, #import-options svg { display: none; }
   #settings > [role=tabpanel] { padding-inline: 10px; }
+}
+@media (max-width: 355px) {
+  .filter-settings svg { display: none; }
+  #option-groups { grid-template-columns: 1fr 1fr 1.25fr 1fr; }
+  #option-groups button { padding-inline: 0; }
 }
