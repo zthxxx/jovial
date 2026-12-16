@@ -1,6 +1,6 @@
 .ansi-picker {
   --line: color-mix(in srgb, var(--page-muted) 24%, transparent);
-  width: min(430px, calc(100vw - 20px));
+  width: min(748px, calc(100vw - 20px));
   max-width: none;
   max-height: calc(100dvh - 20px);
   margin: 0;
@@ -73,12 +73,13 @@
   box-shadow: 0 0 0 2px #141823;
   transform: scale(1.15);
 }
-.ansi-custom {
-  width: 100%;
-  min-height: 39px;
-  color: var(--page-accent);
-  border-top: 1px solid var(--line);
-  font-weight: 550;
+.color-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
+}
+@media (max-width: 680px) {
+  .ansi-picker { width: min(430px, calc(100vw - 20px)); }
+  .color-choices { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 390px) {
   .ansi-colors { padding: 0 10px 12px; }

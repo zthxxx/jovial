@@ -1,0 +1,105 @@
+.custom-color {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 12px 16px 16px;
+  border-left: 1px solid var(--line);
+}
+.custom-color strong { font-weight: 550; }
+.color-plane {
+  flex: 1;
+  min-height: 168px;
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 5px;
+  background:
+    linear-gradient(transparent, #000),
+    linear-gradient(90deg, white, hsl(var(--hue) 100% 50%));
+}
+.color-plane i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--custom-color);
+  box-shadow: 0 0 0 1px #0007, 0 1px 4px #0005;
+  pointer-events: none;
+}
+.custom-color input[type=range] {
+  appearance: none;
+  margin: 3px 0;
+  height: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+}
+.custom-color input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 20px;
+  border-radius: 4px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #0006;
+}
+.custom-color input[type=range]::-moz-range-thumb {
+  width: 6px;
+  height: 16px;
+  background: transparent;
+  border-radius: 4px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #0006;
+}
+.custom-color label, .custom-rgb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--page-muted);
+}
+.custom-color label {
+  flex: 1;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--page-bg);
+  padding-inline: 9px;
+}
+.custom-color .custom-hex { flex: none; }
+.custom-hex i {
+  width: 30px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--custom-color);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.custom-color label:focus-within { border-color: var(--page-accent); }
+.custom-color label input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  color: var(--page-text);
+  background: transparent;
+  border: none;
+  outline: none;
+  font: 13px var(--mono);
+  appearance: textfield;
+}
+.custom-color input::-webkit-inner-spin-button { appearance: none; }
+@media (max-width: 680px) {
+  .custom-color {
+    grid-row: 1;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 14px 14px;
+    gap: 10px;
+  }
+  .color-plane { min-height: clamp(120px, 22dvh, 190px); }
+  .custom-color label input { font-size: 16px; }
+}

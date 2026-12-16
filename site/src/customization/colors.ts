@@ -32,7 +32,7 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
   const source = panel.querySelector<HTMLButtonElement>('.palette-source')!
 
   function describePalette() {
-    hint.textContent = (mode === 'light' ? 'Light' : 'Dark') + ' palette · Click a swatch for 256 colors. Link to share a color across light and dark terminals.'
+    hint.textContent = (mode === 'light' ? 'Light' : 'Dark') + ' palette · Choose a terminal or custom color. Link to share across light and dark terminals.'
   }
 
   function colorRow(key: string) {
@@ -45,7 +45,6 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
       <span></span>
       <div class="palette-value">
         <button type="button" class="swatch" aria-haspopup="dialog"></button>
-        <input type="color" hidden>
         <input type="text" autocomplete="off" spellcheck="false" maxlength="128">
       </div>
       <button type="button" class="bold">B</button>
@@ -56,7 +55,6 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
       <small role="alert"></small>`
     row.querySelector('span')!.textContent = local.label
     const swatch = row.querySelector<HTMLButtonElement>('.swatch')!
-    const picker = row.querySelector<HTMLInputElement>('[type=color]')!
     const text = row.querySelector<HTMLInputElement>('[type=text]')!
     const bold = row.querySelector<HTMLButtonElement>('.bold')!
     const link = row.querySelector<HTMLButtonElement>('.link')!
@@ -66,7 +64,6 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
       el.title = action
       el.setAttribute('aria-label', action)
     }
-    label(picker, 'Custom ' + local.label + ' color')
     label(bold, 'Bold ' + local.label)
     const active = () => read(shared) ? shared : local
 
@@ -83,9 +80,8 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
       text.value = advanced ? raw : value
       swatch.style.backgroundColor = color ?? ''
       swatch.classList.toggle('unset', !color)
-      label(swatch, 'Choose ' + local.label + ' from 256 terminal colors')
+      label(swatch, 'Choose ' + local.label + ' color')
       if (!advanced) text.title = 'Enter a color number (0–255) or #RRGGBB'
-      picker.value = color ?? '#808080'
       bold.setAttribute('aria-pressed', String(raw.includes('%B')))
       link.setAttribute('aria-pressed', String(linked))
       link.setAttribute('aria-label', local.label + (linked
@@ -103,12 +99,8 @@ export function colorsPanel(groups: readonly OptionGroup[], change: (option: Opt
     }
     const tint = (value: string) => setForeground(read(active()), value, active().initial)
     swatch.onclick = () => {
-      const { index } = foregroundColor(read(active()), colors)
-      openAnsiPicker(swatch, index, colors,
-        next => set(active(), tint(String(next))),
-        () => picker.click())
+      openAnsiPicker(swatch, foregroundColor(read(active()), colors), colors, next => set(active(), tint(next)))
     }
-    picker.oninput = () => set(active(), tint(picker.value))
     text.onkeydown = event => {
       if (event.key === 'ArrowDown' && !advanced) {
         event.preventDefault()

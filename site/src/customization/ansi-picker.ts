@@ -1,15 +1,17 @@
 import './ansi-picker.css'
+import { customColor } from './custom-color.ts'
 
 export function openAnsiPicker(
   anchor: HTMLButtonElement,
-  selected: number | undefined,
+  current: { index: number | undefined, color: string | undefined },
   colors: readonly string[],
-  onSelect: (index: number) => void,
-  onCustom: () => void,
+  onSelect: (value: string) => void,
 ): void {
+  let selected = current.index
+  let custom = current.color
   const dialog = document.createElement('dialog')
   dialog.className = 'ansi-picker'
-  dialog.setAttribute('aria-label', '256 terminal colors')
+  dialog.setAttribute('aria-label', 'Terminal and custom colors')
   dialog.innerHTML = `
     <div class="ansi-body">
       <header>
@@ -17,8 +19,9 @@ export function openAnsiPicker(
         <output><i></i><b></b><span></span></output>
         <button type="button" aria-label="Close color picker">×</button>
       </header>
-      <div class="ansi-colors"></div>
-      <button type="button" class="ansi-custom">Custom color…</button>
+      <div class="color-choices">
+        <div class="ansi-colors"></div>
+      </div>
     </div>`
   const palette = dialog.querySelector<HTMLElement>('.ansi-colors')!
   const preview = dialog.querySelector('output')!
@@ -28,11 +31,11 @@ export function openAnsiPicker(
   const cells: HTMLButtonElement[] = []
 
   function inspect(index = selected) {
-    preview.hidden = index === undefined
-    if (index === undefined) return
-    const color = colors[index]!
+    const color = index === undefined ? custom : colors[index]
+    preview.hidden = !color
+    if (!color) return
     sample.style.background = color
-    number.textContent = String(index)
+    number.textContent = index === undefined ? '' : String(index)
     hex.textContent = color.toUpperCase()
   }
 
@@ -63,7 +66,7 @@ export function openAnsiPicker(
       cell.onfocus = () => inspect(index)
       cell.onclick = () => {
         dialog.close()
-        onSelect(index)
+        onSelect(String(index))
       }
       block.append(cell)
       cells.push(cell)
@@ -88,10 +91,14 @@ export function openAnsiPicker(
   }
 
   dialog.querySelector('header button')!.addEventListener('click', () => dialog.close())
-  dialog.querySelector('.ansi-custom')!.addEventListener('click', () => {
-    dialog.close()
-    onCustom()
-  })
+  dialog.querySelector('.color-choices')!.append(customColor(custom ?? '#808080', color => {
+    if (color === custom) return
+    if (selected !== undefined) cells[selected]!.setAttribute('aria-pressed', 'false')
+    selected = undefined
+    custom = color
+    inspect()
+    onSelect(color)
+  }))
   dialog.onclick = event => { if (event.target === dialog) dialog.close() }
   function position() {
     const box = anchor.getBoundingClientRect()
@@ -109,7 +116,7 @@ export function openAnsiPicker(
   dialog.showModal()
   position()
   window.addEventListener('resize', position)
-  cells[selected ?? 0]!.focus()
+  cells[selected ?? 0]!.focus({ preventScroll: true })
   inspect()
 }
 
