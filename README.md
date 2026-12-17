@@ -208,7 +208,9 @@ Use **Ctrl/⌘ + Z** to undo an edit and **Ctrl/⌘ + Shift + Z** to redo it. Hi
 
 To edit an existing setup, choose **Import .zshrc** and paste your settings or select your local `.zshrc` file. The editor reads it in your browser without uploading or running it. Review the normalized code and skipped lines, then choose **Apply settings** to update the preview.
 
-In the **.zshrc** tab, **Copy code** gives you marked blocks with placement instructions. Put `JOVIAL_THEME_MODE` before loading Jovial and the other overrides after it. Keep the begin and end comments so the editor can find your settings next time. **Copy for Agent** includes a request to apply and verify the settings for you.
+**Auto**, **Light** and **Dark** control the preview. Both **Copy code** and **Copy for Agent** include the complete light and dark palettes in one block. Paste it into `~/.zshrc` immediately after loading Jovial. Keep the begin and end comments so the editor can find the block next time.
+
+Jovial detects your terminal background at startup. If an older configuration sets `JOVIAL_THEME_MODE`, remove that assignment to restore automatic detection.
 
 These variables are designed for customization:
 - [`JOVIAL_THEME_MODE` / `JOVIAL_THEME_DETECT_TIMEOUT`](#automatic-light--dark-detection)

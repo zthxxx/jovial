@@ -2,18 +2,19 @@ import { $ } from 'bun'
 import { expect, test } from 'bun:test'
 import { fileURLToPath } from 'node:url'
 import { parseConfig } from './import.ts'
-import { generateConfig, previewConfig } from './options.ts'
+import { generateConfig } from './options.ts'
 import { normalizeOrders } from './order.ts'
 import { presets } from './presets.ts'
 
-test('each preset exports only overrides and reopens as the same editable settings', () => {
+test('each preset reopens with the same complete light and dark palettes', () => {
   expect(presets[0]!.values).toEqual({})
   expect(new Set(presets.map(preset => preset.id)).size).toBe(presets.length)
   for (const { values } of presets) {
     expect(values.JOVIAL_THEME_MODE).toBeUndefined()
     const imported = parseConfig(generateConfig(values))
     expect(imported.skipped).toEqual([])
-    expect(normalizeOrders(imported.values)).toEqual(values)
+    expect(generateConfig(normalizeOrders(imported.values))).toBe(generateConfig(values))
+    expect(imported.values).toMatchObject(values)
   }
 })
 
@@ -22,7 +23,7 @@ const theme = fileURLToPath(new URL('../../../jovial.zsh-theme', import.meta.url
 test('Cyberpunk confines the yellow background to the username in both palettes', async () => {
   const cyberpunk = presets[3]!
   expect(cyberpunk.name).toBe('Cyberpunk')
-  const { after } = previewConfig(cyberpunk.values)
+  const after = generateConfig(cyberpunk.values)
   for (const mode of ['dark', 'light']) {
     const script = `
       JOVIAL_THEME_MODE=${mode}
@@ -42,7 +43,7 @@ test('Cyberpunk confines the yellow background to the username in both palettes'
 
 test('Iris keeps one chevron in every directory and uses the standard Git marks', async () => {
   const iris = presets.find(item => item.id === 'iris')!
-  const { after } = previewConfig(iris.values)
+  const after = generateConfig(iris.values)
   const script = `
     source "$1" || exit 1
     ${after}
@@ -64,8 +65,8 @@ test('Iris keeps one chevron in every directory and uses the standard Git marks'
 test('Zsh renders the preset palettes and keeps the two-line prompt on narrow terminals', async () => {
   const pointers = new Set<string>()
   for (const { values } of presets.slice(1)) {
-    const { before, after } = previewConfig(values)
-    expect(before).toBe('')
+    const after = generateConfig(values)
+    expect(after).not.toContain('JOVIAL_THEME_MODE')
     for (const mode of ['dark', 'light']) {
       const script = `
         JOVIAL_THEME_MODE=${mode}

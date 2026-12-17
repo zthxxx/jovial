@@ -1,27 +1,25 @@
 import { $ } from 'bun'
 import { expect, test } from 'bun:test'
 import { fileURLToPath } from 'node:url'
-import { generateConfig, groups, previewConfig, validateOption, type Values } from './options.ts'
+import { generateConfig, groups, validateOption } from './options.ts'
 
 const options = groups.flatMap(group => group.options)
 const theme = fileURLToPath(new URL('../../../jovial.zsh-theme', import.meta.url))
 
-async function runTheme(values: Values, probe: string) {
-  const { before, after } = previewConfig(values)
+async function runTheme(probe: string, background = '') {
   const script = `
     unset JOVIAL_THEME_MODE JOVIAL_THEME_DETECT_TIMEOUT COLORFGBG DISABLE_UNTRACKED_FILES_DIRTY
-    ${before}
+    if [[ -n "$2" ]]; then export COLORFGBG="$2"; fi
     source "$1" || exit 1
-    ${after}
     ${probe}
   `
-  const result = await $`zsh -f -c ${script} zsh ${theme}`.quiet()
+  const result = await $`zsh -f -c ${script} zsh ${theme} ${background}`.quiet()
   expect(result.stderr.toString()).toBe('')
   return result.text().split('\n').slice(0, -1)
 }
 
 test('appearance defaults and palette keys agree with the actual theme', async () => {
-  const rows = await runTheme({}, `
+  const rows = await runTheme(`
     print -r -- "JOVIAL_THEME_MODE=\${JOVIAL_THEME_MODE:-auto}"
     for var in JOVIAL_PROMPT_ORDER JOVIAL_PROMPT_PRIORITY JOVIAL_DEV_ENV_DETECT_FUNCS; do
       print -r -- "$var=\${(P)var}"
@@ -39,10 +37,14 @@ test('appearance defaults and palette keys agree with the actual theme', async (
   for (const option of options) expect(validateOption(option, option.initial)).toBeUndefined()
 })
 
-test('unchanged settings use Jovial defaults and leave only comments to copy', () => {
+test('the default style includes both complete palettes without pinning a mode', () => {
   const defaults = Object.fromEntries(options.map(option => [option.key, option.initial]))
-  expect(previewConfig(defaults)).toEqual({ before: '', after: '' })
-  expect(generateConfig(defaults).split('\n').every(line => line.startsWith('#'))).toBe(true)
+  const code = generateConfig(defaults)
+  expect(code).toEqual(generateConfig({}))
+  expect(code).not.toContain('JOVIAL_THEME_MODE')
+  for (const group of groups.filter(g => g.id === 'light' || g.id === 'dark')) {
+    for (const option of group.options) expect(code).toContain(option.key + "='" + option.initial + "'")
+  }
 })
 
 test('prompt timing and Git behavior stay out of the editor, preview and copied settings', () => {
@@ -52,7 +54,6 @@ test('prompt timing and Git behavior stay out of the editor, preview and copied 
     DISABLE_UNTRACKED_FILES_DIRTY: 'true',
   }
   expect(options.some(option => option.key in behavior)).toBe(false)
-  expect(previewConfig(behavior)).toEqual({ before: '', after: '' })
   expect(generateConfig(behavior)).toBe(generateConfig({}))
 })
 
@@ -68,25 +69,22 @@ test('the copied overrides and preview use the same ordering and preserve litera
     'JOVIAL_PALETTE_DARK[path]': '%F{23}',
     'JOVIAL_PALETTE[path]': '%F{65}',
   }
-  const { before, after } = previewConfig(values)
-  expect(before).toBe('JOVIAL_THEME_MODE=light')
-  expect(generateConfig(values)).toContain(before)
-  expect(generateConfig(values)).toContain(after)
-  expect(await runTheme(values, `
+  expect(await runTheme(`
+    ${generateConfig(values)}
     @jov.apply-theme-mode
     @jov.init-affix
     print -r -- "$JOVIAL_THEME_MODE" "\${JOVIAL_AFFIXES[user.prefix]}" "\${JOVIAL_SYMBOL[arrow]}"
     print -r -- "\${JOVIAL_PALETTE_DARK[path]}" "\${JOVIAL_PALETTE_LIGHT[path]}"
     print -r -- "\${#JOVIAL_DEV_ENV_DETECT_FUNCS}" "\${JOVIAL_PROMPT_ORDER[*]}"
     print -r -- "\${JOVIAL_PROMPT_PRIORITY[*]}"
-  `)).toEqual(["light  %B%F{50}as  you're →", '%F{65} %F{65}', '0 user path', 'path user'])
+  `, '0;15')).toEqual(["light  %B%F{50}as  you're →", '%F{65} %F{65}', '0 user path', 'path user'])
 })
 
 test('templates accept adjacent references and literal dollar signs', () => {
   const option = options.find(option => option.key === 'JOVIAL_AFFIXES[host.prefix]')!
   const value = '$ ${JOVIAL_PALETTE[conj.]}${(%):-%n}@${(%):-%m}${sgr_reset}$'
   expect(validateOption(option, value)).toBeUndefined()
-  expect(previewConfig({ [option.key]: value }).after).toBe(`${option.key}='${value}'`)
+  expect(generateConfig({ [option.key]: value })).toContain(`${option.key}='${value}'`)
 })
 
 test('the share limit includes palette references hidden by the text editor', () => {
@@ -113,8 +111,8 @@ test('configuration cannot introduce extra statements or execute arbitrary expan
   ]
   for (const [key, value] of invalid) {
     expect(validateOption(options.find(option => option.key === key)!, value)).toBeTruthy()
-    expect(() => previewConfig({ [key]: value })).toThrow()
-    expect(() => generateConfig({ [key]: value })).toThrow()
+    if (key === 'JOVIAL_THEME_MODE') expect(generateConfig({ [key]: value })).toEqual(generateConfig({}))
+    else expect(() => generateConfig({ [key]: value })).toThrow()
   }
-  expect(previewConfig({ 'other command': 'ignored' })).toEqual({ before: '', after: '' })
+  expect(generateConfig({ 'other command': 'ignored' })).toEqual(generateConfig({}))
 })

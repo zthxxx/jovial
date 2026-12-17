@@ -5,7 +5,8 @@ import { parseConfig } from './import.ts'
 
 test('a complete .zshrc only imports the marked blocks around the theme loader', () => {
   const values = { JOVIAL_THEME_MODE: 'dark', 'JOVIAL_SYMBOL[arrow]': '→' }
-  const config = generateConfig(values)
+  const config = [configStart, 'JOVIAL_THEME_MODE=dark', configEnd,
+    configStart, "JOVIAL_SYMBOL[arrow]='→'", configEnd].join('\n')
   const file = [
     "cat <<'EOF'",
     "JOVIAL_SYMBOL[corner.top]='ignore me'",
@@ -49,7 +50,7 @@ test('an incomplete marker never extends into unrelated configuration', () => {
   expect(result.values).toEqual({ 'JOVIAL_SYMBOL[arrow]': '→' })
 })
 
-test('every editor property survives copying, pasting and regenerating', () => {
+test('style properties survive copying and pasting regardless of preview mode', () => {
   const options = groups.flatMap(group => group.options)
   const values = Object.fromEntries(options.map(option => {
     const value = option.kind === 'list' ? option.initial.split(' ').reverse().join(' ')
@@ -60,9 +61,10 @@ test('every editor property survives copying, pasting and regenerating', () => {
   }))
   const code = generateConfig(values)
   const imported = parseConfig(code)
-  expect(imported).toEqual({ values, recognized: options.length, skipped: [] })
+  const { JOVIAL_THEME_MODE: _, ...style } = values
+  expect(imported).toEqual({ values: style, recognized: options.length - 1, skipped: [] })
   expect(generateConfig(imported.values)).toBe(code)
-  expect(parseConfig(generateConfig({}))).toEqual({ values: {}, recognized: 0, skipped: [] })
+  expect(generateConfig(parseConfig(generateConfig({})).values)).toBe(generateConfig({}))
 })
 
 test('normalizes whitespace, optional export, quotes, comments and multiline lists', () => {

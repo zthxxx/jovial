@@ -2,19 +2,17 @@ import { defaultPresets, type TerminalPreset } from '../demos.ts'
 import { shellQuote, type Environment } from '../runtime.ts'
 import { TerminalTab } from '../terminal-tab.ts'
 import { terminalTheme } from '../theme.ts'
-import { previewConfig, type Values } from './options.ts'
+import { generateConfig, type Values } from './options.ts'
 
-// A private ZDOTDIR puts overrides on the correct side of theme initialization.
+// A private ZDOTDIR runs the same code that Copy code puts on the clipboard.
 // Never send settings to a foreground command or change the main tabs' .zshrc.
 function previewShell(preset: TerminalPreset, settings: Values) {
-  const { before, after } = previewConfig(settings)
   const rc = [
     'rm -- "$ZDOTDIR/.zshrc" && rmdir -- "$ZDOTDIR"',
     'unset ZDOTDIR',
     'source "$HOME/.zshenv"',
-    before,
     'source "$HOME/.local/share/zinit/plugins/zthxxx---jovial/jovial.zsh-theme"',
-    after,
+    generateConfig(settings),
     'source "$HOME/.config/jovial-preview.zsh"',
   ].join('\n')
   const launch = [

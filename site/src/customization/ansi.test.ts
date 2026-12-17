@@ -33,7 +33,7 @@ test('all indices are exported as indices, including on a shared bold color', ()
     expect(raw).toBe('%B%F{' + i + '}')
     expect(foregroundColor(raw, colors).index).toBe(i)
     const values = { 'JOVIAL_PALETTE[path]': raw }
-    expect(parseConfig(generateConfig(values)).values).toEqual(values)
+    expect(parseConfig(generateConfig(values)).values).toMatchObject(values)
   }
   expect(foregroundColor('%F{#09a}', colors).value).toBe('#0099AA')
   expect(foregroundColor('%F{256}', colors).index).toBeUndefined()

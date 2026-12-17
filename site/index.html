@@ -185,7 +185,7 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
           <p>Start with a preset, then make it yours. Share a link or copy your settings from <strong>.zshrc</strong>.</p>
           <div class="style-bar">
             <h3>Presets</h3>
-            <span>Each style includes light and dark colors.</span>
+            <span>Every export includes both light and dark palettes.</span>
             <button type="button" id="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h12a6 6 0 0 1 0 12h-4"/></svg>
             </button>
@@ -209,12 +209,12 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
                 <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
                 <input type="search" placeholder="Search" aria-label="Find a setting" autocomplete="off">
               </label>
-              <div class="mode-picker" role="group" aria-label="Jovial palette">
-                <button type="button" data-mode="auto" title="Follow the terminal background">
+              <div class="mode-picker" role="group" aria-label="Preview background">
+                <button type="button" data-mode="auto" title="Preview using the page background">
                   <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>Auto
                 </button>
-                <button type="button" data-mode="light"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sun"/></svg>Light</button>
-                <button type="button" data-mode="dark"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#moon"/></svg>Dark</button>
+                <button type="button" data-mode="light" title="Preview a light terminal"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sun"/></svg>Light</button>
+                <button type="button" data-mode="dark" title="Preview a dark terminal"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#moon"/></svg>Dark</button>
               </div>
               <span id="edit-count" aria-live="polite"></span>
               <button type="button" id="import-options" aria-haspopup="dialog">

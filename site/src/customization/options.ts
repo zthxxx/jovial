@@ -161,26 +161,22 @@ function assignment(option: Option, value: string) {
   const error = validateOption(option, value)
   if (error) throw new Error(`${option.label}: ${error}`)
   if (option.kind === 'list') return `${option.key}=${value ? `( ${value} )` : '()'}`
-  if (option.kind === 'select') return `${option.key}=${value}`
   return `${option.key}='${value.replaceAll("'", "'\\''")}'`
 }
 
-export function previewConfig(values: Values): { before: string, after: string } {
-  const before: string[] = []
-  const after: string[] = []
-  for (const group of groups) {
-    for (const option of group.options) {
-      const value = values[option.key] ?? option.initial
-      if (value === option.initial) continue
-      // @jov.theme-early-send runs while sourcing the theme. The remaining
-      // options override defaults declared by the theme before its first precmd.
-      const lines = option.key === 'JOVIAL_THEME_MODE' ? before : after
-      lines.push(assignment(option, value))
-    }
-  }
-  return { before: before.join('\n'), after: after.join('\n') }
-}
-
+// Preview mode changes xterm's background. Let Jovial detect it, exactly as it
+// will when the same block is loaded by the user's terminal.
 export function generateConfig(values: Values): string {
-  return formatConfig(previewConfig(values))
+  const sections: string[] = []
+  for (const group of groups) {
+    const palette = group.id === 'dark' || group.id === 'light'
+    const lines: string[] = []
+    for (const option of group.options) {
+      if (option.key === 'JOVIAL_THEME_MODE') continue
+      const value = values[option.key] ?? option.initial
+      if (palette || value !== option.initial) lines.push(assignment(option, value))
+    }
+    if (lines.length) sections.push(['# ' + group.label, ...lines].join('\n'))
+  }
+  return formatConfig(sections.join('\n\n'))
 }
