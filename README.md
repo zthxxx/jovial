@@ -21,7 +21,10 @@
 </p>
 
 
-Jovial is designed for users who want a straightforward ZSH experience without unnecessary complexity. Whether you're new to ZSH or an experienced user, Jovial offers an intuitive interface with helpful features that enhance your command-line workflow.
+Jovial is a two-line Zsh theme. Your path, Git status and tool versions stay
+on the first line, so you always start typing in the same spot on the second.
+In our [100,000-file Git benchmark](#benchmark), Jovial prepared the next
+prompt in **1.50 ms** while Git checked the working tree in the background.
 
 <br />
 
@@ -81,13 +84,12 @@ Each part of the prompt is **"responsive"** to the terminal window's width, so y
 
 
 
-### Git Actions State
+### Git status and operations
 
-In addition to the basic git state (branch / tag / hash, dirty or clean),
-
-there are also some prompts to hint that you are in **merge** / **rebase** / **cherry-pick** now with conflict or not.
-
-Note that all git states will be **updated asynchronously**, so this theme is **pretty fast** even in a huge git repo.
+Jovial shows your branch, tag or commit and flags a merge, rebase or
+cherry-pick in progress. You can start typing while Git checks for changes.
+When the result arrives, Zsh **redraws the prompt in place** without
+forking another process or disturbing your command.
 
 <p align="center">
   <img src="./docs/jovial-git-actions.png" alt="jovial-git-actions" width="860">
@@ -714,21 +716,26 @@ Different clean and dirty arrows require a status check even if you hide
 
 ## Benchmark
 
-In a repository with **100,000 tracked files** and one unstaged change,
-Jovial showed a new prompt in **1.45 ms** and redrew it in **0.16 ms** once
-Git finished. Both are medians over 100 runs on an Apple M5 Pro with macOS,
-Zsh 5.9 and a 120-column terminal.
+**New prompt** measures the work Zsh does after a command finishes, including
+starting any background checks. **Redraw** measures how long Zsh takes to
+expand the prompt again once the results are ready.
 
-| Foreground work | Median | 95th percentile |
-| --- | ---: | ---: |
-| Prepare a new prompt, start the Git check and expand the prompt | 1.45 ms | 1.95 ms |
-| Expand the prompt again with the updated status | 0.16 ms | 0.18 ms |
+| Directory | Operation | Median | 95th percentile |
+| --- | --- | ---: | ---: |
+| Empty directory | New prompt | 0.71 ms | 0.90 ms |
+| Empty directory | Redraw | 0.09 ms | 0.10 ms |
+| 100,000 tracked files | New prompt | **1.50 ms** | 1.75 ms |
+| 100,000 tracked files | Redraw | **0.15 ms** | 0.18 ms |
 
-Run `zsh -f /path/to/jovial/dev/benchmark.zsh` in a directory you work in
-or `task bench` in the Jovial checkout. The [benchmark](./dev/benchmark.zsh)
-warms up once and waits for each background check to finish outside the
-timer. You can type during that check. Shell startup and terminal painting
-are excluded.
+We tested [Jovial at 1fc6b00](https://github.com/zthxxx/jovial/tree/1fc6b00)
+on an Apple M5 Pro running macOS and Zsh 5.9 at 120 columns. The Git
+repository had one unstaged change. Each row covers 100 samples after one
+warm-up. The timer excludes shell startup, the wait for background checks
+and terminal painting.
+
+Run `zsh -f /path/to/jovial/dev/benchmark.zsh` in your own project or
+`task bench` in the Jovial checkout. The [benchmark](./dev/benchmark.zsh)
+waits for each check to finish before starting the next sample.
 
 <br />
 
