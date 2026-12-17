@@ -93,6 +93,9 @@ The same container runs `bun test site/src` to compare the customizer with the t
 
 ### Fork budget
 
+See [Zsh performance principles](../docs/zsh-performance.md) for when to
+start a probe and how to measure its effect on typing.
+
 `task e2e:forks` traces Zsh and its children with `strace` in a Linux PTY.
 Each column counts successful process creations, including subshells that
 never execute an external command. The harness drains async work before each
