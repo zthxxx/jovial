@@ -42,7 +42,7 @@
           <canvas id="wave" aria-hidden="true"></canvas>
           <h1 id="page-title">Two lines.<br>One <em>fast</em> Zsh prompt.</h1>
           <p>Your path grows on line one. <a href="#two-lines">Type from the same spot on line two.</a><br>
-            <a href="#async-rendering">Asynchronous rendering</a> redraws the prompt in <a class="speed" href="#benchmark">~2ms</a> in a 100,000-file repo.</p>
+            <a href="#async-rendering">Asynchronous rendering</a> shows the next prompt in <a class="speed" href="#benchmark">~1.5ms</a> in a 100,000-file repo.</p>
         </section>
         <div class="explore" role="group" aria-labelledby="command-detail">
           <span id="command-detail">Run a command</span>
@@ -94,8 +94,8 @@
               <h3>Asynchronous rendering</h3>
               <p>Start typing while Git checks the working tree in the background. When the result arrives, Zsh <strong>redraws the prompt in place, asynchronously.</strong> Your command stays intact.</p>
               <a id="benchmark" href="https://github.com/zthxxx/jovial#benchmark">
-                <strong>1.65 ms</strong>
-                <span>Median redraw in a 100,000-file repo<br>100 runs on an Apple M5 Pro ↗</span>
+                <strong>1.45 ms</strong>
+                <span>Median time to prompt in a 100,000-file repo<br>100 runs on an Apple M5 Pro ↗</span>
               </a>
             </div>
             <div class="illustration">

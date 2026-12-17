@@ -305,8 +305,7 @@ Notes:
   command line) and switches the palette on the spot.
 - The detection is careful with the tty: the reply is captured with `sysread`
   (raw `read(2)`), the tty briefly switches to `-icanon -echo` via `stty`
-  (^C still works: ISIG stays on) — the only place jovial shells out, and only
-  at startup — so the reply is never echoed to the screen; keystrokes typed
+  (^C still works: ISIG stays on) so the reply is never echoed to the screen. Keystrokes typed
   before the first prompt are carefully separated from the reply and
   **replayed**, not eaten. The per-prompt render path stays subprocess-free.
 - No `stty` at all (busybox builds without the applet — e.g. **OpenWrt**
@@ -315,6 +314,10 @@ Notes:
   switches the tty by itself. Same result; the first prompt just pays one
   terminal round-trip (still capped by the budget) instead of overlapping it
   with `~/.zshrc`.
+- For a fast local terminal, put `zstyle ':jovial:theme' builtin-query yes`
+  **before loading Jovial**. This keeps automatic detection and skips all three
+  `stty` calls. The [live demo](https://jovial.zthxxx.me/) uses this setting.
+  Over a slow connection, the default early query can reach the first prompt sooner.
 - Because it asks the **terminal emulator** (not the OS), it works the same when
   running over **SSH** or **inside a Docker container** — the query reaches the
   real terminal at the far end of the pty.
@@ -619,27 +622,45 @@ Just the most common monospaced fonts, no need for any special font.
 
 ### Advanced Configuration
 
-For advanced users who want to extend Jovial's functionality:
+Jovial redraws the prompt without forking. It only starts a built-in version
+check when a matching project file exists and the runtime segment is enabled.
+Custom detectors still run in isolation because they can change shell state.
 
-- Custom development environment detection can be added through the `JOVIAL_DEV_ENV_DETECT_FUNCS` array
-- Response time optimizations can be achieved by adjusting the git status update frequency
-- Shell integration can be customized by modifying the prompt expansion variables
+To keep the branch name without scanning the working tree, put this **after
+loading Jovial** in `~/.zshrc`:
+
+```zsh
+JOVIAL_SYMBOL[git.clean]=''
+JOVIAL_SYMBOL[git.dirty]=''
+JOVIAL_SYMBOL[arrow.git-clean]=${JOVIAL_SYMBOL[arrow]}
+JOVIAL_SYMBOL[arrow.git-dirty]=${JOVIAL_SYMBOL[arrow]}
+```
+
+With these settings Jovial reads a regular branch directly from `HEAD`.
+Detached HEADs and reftable repositories still need Git to resolve the name.
+Different clean and dirty arrows require a status check even if you hide
+`git-info`. To keep those indicators but ignore untracked files, set
+`DISABLE_UNTRACKED_FILES_DIRTY=true`.
 
 <br />
 
 ## Benchmark
 
-In a Git repository with **100,000 tracked files** and one modified file, Jovial’s median prompt redraw took **1.65 ms** over 100 consecutive renders (Apple M5 Pro, macOS, Zsh 5.9, 120 columns). The first prompt warmed up the theme before timing began.
+In a repository with **100,000 tracked files** and one unstaged change,
+Jovial showed a new prompt in **1.45 ms** and redrew it in **0.16 ms** once
+Git finished. Both are medians over 100 runs on an Apple M5 Pro with macOS,
+Zsh 5.9 and a 120-column terminal.
 
-Each sample times `@jov.prompt-prepare` and prompt expansion with `print -P`. Git checks run asynchronously, so you can start typing before the working tree scan finishes. This measures the prompt itself, excluding shell startup and completion of the background scan.
+| Foreground work | Median | 95th percentile |
+| --- | ---: | ---: |
+| Prepare a new prompt, start the Git check and expand the prompt | 1.45 ms | 1.95 ms |
+| Expand the prompt again with the updated status | 0.16 ms | 0.18 ms |
 
-Running the Jovial theme 10 times in [benchmark.zsh](./dev/benchmark.zsh), you can get results like this:
-
-```zsh
-$ zsh -il dev/benchmark.zsh
-
-( for i in {1..10}; do; theme.render; done; )  0.01s user 0.02s system 95% cpu 0.039 total
-```
+Run `zsh -f /path/to/jovial/dev/benchmark.zsh` in a directory you work in
+or `task bench` in the Jovial checkout. The [benchmark](./dev/benchmark.zsh)
+warms up once and waits for each background check to finish outside the
+timer. You can type during that check. Shell startup and terminal painting
+are excluded.
 
 <br />
 

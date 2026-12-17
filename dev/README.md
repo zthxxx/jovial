@@ -10,9 +10,10 @@ local shell, the docker e2e container, and GitHub CI
 task            # list all tasks
 task test       # lint + unit + pty + integration, all local, no docker
 task e2e        # isolated shell, installer and site suites
+task e2e:forks  # count child processes in each phase of a prompt
 task e2e:installer  # installer suite only
 task preview    # render the vhs previews (light / dark / detect)
-task bench      # time 10 prompt renders of the working tree
+task bench      # median and p95 over 100 foreground renders
 task dev:link   # symlink the working tree into the host zinit / oh-my-zsh
 ```
 
@@ -40,7 +41,9 @@ channel scaling), reply-vs-typeahead splitting, worker palette-token
 substitution, the `JOVIAL_THEME_DETECT_TIMEOUT` env preset, non-interactive
 shells doing env checks only, the palette-migration once-guard, and
 `init-affix` idempotency. `unit/colorfgbg-test.zsh` covers the zero-cost
-`COLORFGBG` fast path.
+`COLORFGBG` fast path. The remaining suites exercise project markers,
+custom detector isolation, Git worktrees and detached heads, plugin loading,
+ANSI width calculations and repeated prompt expansion at different widths.
 
 ## Layer 2 — integration on a real PTY (`task test:pty`, `task test:integration`)
 
@@ -87,6 +90,20 @@ slim container (zsh + python3 + go-task), fully isolated from the host:
 `task e2e` also runs `task e2e:installer`. The installer suite starts real Zsh sessions with Oh My Zsh, Zinit, Antigen and plain startup files. It checks repeat installs, backups and cases where the original configuration must stay untouched.
 
 The same container runs `bun test site/src` to compare the customizer with the theme loaded by Zsh and the installation snippets with the README.
+
+### Fork budget
+
+`task e2e:forks` traces Zsh and its children with `strace` in a Linux PTY.
+Each column counts successful process creations, including subshells that
+never execute an external command. The harness drains async work before each
+phase boundary. The `expand`, `redraw`, `cd` and `plugin` columns must all be zero.
+
+- A plain directory, disabled or missing runtimes, and an ordinary branch
+  with no dirty indicators need no background worker.
+- A Python version check gets one worker and one command. An ordinary Git
+  status check runs Git directly in a pipe, with no extra worker.
+- Only the early OSC query uses `stty` twice at load and once at first paint.
+  The browser's builtin query and the environment hints have a zero budget.
 
 ## Preview rendering (`task preview`)
 
