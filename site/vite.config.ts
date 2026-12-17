@@ -9,6 +9,13 @@ import { defineConfig } from 'vite'
 const require = createRequire(import.meta.url)
 const { version: unkernelVersion } = require('unkernel/package.json') as { version: string }
 const kernelWasmBytes = statSync(require.resolve('unkernel/unkernel.wasm')).size
+const manifestFile = new URL('./public/runtime/manifest.json', import.meta.url)
+const manifest = existsSync(manifestFile)
+  ? JSON.parse(readFileSync(manifestFile, 'utf8')) as DiskManifest
+  : undefined
+// A cached manifest can point to chunks removed by the next Pages deployment.
+// Preload and fetch must share the same image-specific URL.
+const manifestPath = 'runtime/manifest.json' + (manifest ? `?v=${manifest.inputHash}` : '')
 
 const COI_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -80,12 +87,8 @@ function preloadAssets(): Plugin {
         const kernel = Object.values(bundle ?? {}).find(
           file => file.type === 'asset' && file.names.includes('unkernel.wasm'),
         )
-        const manifestFile = path.join(config.publicDir, 'runtime/manifest.json')
-        const manifest = existsSync(manifestFile)
-          ? JSON.parse(readFileSync(manifestFile, 'utf8')) as DiskManifest
-          : undefined
         const linuxFiles = [
-          ...manifest ? ['runtime/manifest.json'] : [],
+          ...manifest ? [manifestPath] : [],
           ...manifest?.bootBundle ? [`runtime/${manifest.bootBundle.file}`] : [],
           ...manifest?.distro?.bootBundle ? [`runtime/${manifest.distro.bootBundle.file}`] : [],
           ...kernel ? [kernel.fileName] : [],
@@ -118,6 +121,7 @@ function preloadAssets(): Plugin {
 
 export default defineConfig({
   define: {
+    __MANIFEST_PATH__: JSON.stringify(manifestPath),
     __UNKERNEL_VERSION__: JSON.stringify(unkernelVersion),
     __KERNEL_WASM_BYTES__: JSON.stringify(kernelWasmBytes),
   },

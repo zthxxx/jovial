@@ -8,8 +8,9 @@ export interface ImageSource {
 }
 
 declare const __UNKERNEL_VERSION__: string
+declare const __MANIFEST_PATH__: string
 export const priority = import.meta.env.PROD ? 'low' : 'auto'
-const manifestUrl = new URL(import.meta.env.BASE_URL + 'runtime/manifest.json', location.href)
+export const manifestUrl = new URL(import.meta.env.BASE_URL + __MANIFEST_PATH__, location.href)
 
 // The kernel worker requests individual disk blocks. Fetch on the page so preload
 // responses, foreground reads and idle downloads all share one copy of each file.

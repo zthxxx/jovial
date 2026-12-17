@@ -1,6 +1,6 @@
 import kernelUrl from 'unkernel/unkernel.wasm?url'
 import { checkSupport, isMobile, loadKernelModule, moduleIsMemory64, webCpuBlocker, type BootProgress, type Pty } from 'unkernel/web'
-import { openImageSource, priority } from './runtime/image-source.ts'
+import { manifestUrl, openImageSource, priority } from './runtime/image-source.ts'
 import { KernelWorkerHost } from './runtime/kernel-worker-host.ts'
 
 // unkernel@0.3.0-261211-8c60aa6 dist/_chunks/index.d.mts: Pty and BootProgress.
@@ -82,7 +82,7 @@ export async function bootEnvironment(options: EnvironmentOptions): Promise<Envi
   let diskBytes = 0
   const diskProgress = (loaded: number, total: number, done: boolean) => {
     diskBytes = loaded
-    options.onProgress({ stage: 'download', what: 'initrd', url: 'runtime/manifest.json', loaded, total, done })
+    options.onProgress({ stage: 'download', what: 'initrd', url: manifestUrl.href, loaded, total, done })
   }
   diskProgress(0, 0, false)
   const prepareDisks = async () => {
