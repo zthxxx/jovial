@@ -86,10 +86,12 @@ Each part of the prompt is **"responsive"** to the terminal window's width, so y
 
 ### Git status and operations
 
-Jovial shows your branch, tag or commit and flags a merge, rebase or
-cherry-pick in progress. You can start typing while Git checks for changes.
-When the result arrives, Zsh **redraws the prompt in place** without
-forking another process or disturbing your command.
+**Asynchronous rendering** lets Jovial show your prompt while Git checks
+for changes. You can start typing right away. When Git finishes, the status
+updates in place and your command stays exactly as you typed it.
+
+The first line shows your branch, tag or commit and tells you when a merge,
+rebase or cherry-pick is in progress.
 
 <p align="center">
   <img src="./docs/jovial-git-actions.png" alt="jovial-git-actions" width="860">
@@ -287,8 +289,8 @@ Jovial resolves the active theme mode from the fastest source available:
 4. If none of the above resolve (terminal never answers, shell isn't
    interactive), it falls back to `dark`.
 
-In a **non-interactive** shell (scripts, pipelines, no tty) only the two env
-checks above ever run — no query, no waiting, no subprocess.
+In a **non-interactive** shell, Jovial checks only the two environment
+variables above, so scripts and pipelines never wait for a terminal reply.
 
 ```zsh
 # ~/.zshrc — force a mode and skip detection entirely
@@ -313,11 +315,9 @@ Notes:
 - A reply that arrives only **after** the budget is still handled: a
   line-editor guard quietly swallows it (no `11;rgb:...` garbage on your
   command line) and switches the palette on the spot.
-- The detection is careful with the tty: the reply is captured with `sysread`
-  (raw `read(2)`), the tty briefly switches to `-icanon -echo` via `stty`
-  (^C still works: ISIG stays on) so the reply is never echoed to the screen. Keystrokes typed
-  before the first prompt are carefully separated from the reply and
-  **replayed**, not eaten. The per-prompt render path stays subprocess-free.
+- You can start typing before the first prompt appears. Jovial keeps your
+  keystrokes separate from the terminal reply and **replays them** when the
+  prompt is ready. Ctrl+C still works during detection.
 - No `stty` at all (busybox builds without the applet — e.g. **OpenWrt**
   routers — or minimal containers)? Detection still works: the query then runs
   synchronously at the first prompt with nothing but the `read` builtin, which
@@ -692,8 +692,8 @@ Just the most common monospaced fonts, no need for any special font.
 
 ### Advanced Configuration
 
-Jovial redraws the prompt without forking. It only starts a built-in version
-check when a matching project file exists and the runtime segment is enabled.
+Jovial checks a tool’s version only when it finds a matching project file
+and you’ve enabled the runtime segment.
 Custom detectors still run in isolation because they can change shell state.
 
 To keep the branch name without scanning the working tree, put this **after
