@@ -1,0 +1,682 @@
+{
+  "format": "jovial/disk@1",
+  "label": "kwdata",
+  "sourceRevision": "3fde255dde2a7b64356be0e06f90360a7c60bb10",
+  "builtAt": "2026-12-17T13:49:19.715Z",
+  "unkernel": "0.3.0-261211-8c60aa6",
+  "inputHash": "565dc9418ad43923dd1e4ab4f00580820d78c99ce59464319416a5fefdafcf69",
+  "size": 4294967296,
+  "chunkSize": 1048576,
+  "encoding": "gzip",
+  "chunks": {
+    "0": "chunks/34278262cf0aa457.gz",
+    "1": "chunks/89e5c5afd9ab44c5.gz",
+    "2": "chunks/d7d853a0c940249f.gz",
+    "34": "chunks/7536a7cf1c2f3309.gz",
+    "128": "chunks/5f932e5a7d636779.gz",
+    "136": "chunks/abad31ca2a1b336a.gz",
+    "137": "chunks/dde92a54f8b6888e.gz",
+    "138": "chunks/1b1de53d08296264.gz",
+    "139": "chunks/aba889c246ca21c6.gz",
+    "140": "chunks/ff1a42e65e57fbdc.gz",
+    "141": "chunks/fe20709ab4aaaca9.gz",
+    "142": "chunks/4f6fada23246527f.gz",
+    "143": "chunks/ad9f9b8858934c59.gz",
+    "144": "chunks/876746f91e2464f6.gz",
+    "145": "chunks/761c96758ef207f7.gz",
+    "146": "chunks/f7bc41aa28cf927c.gz",
+    "147": "chunks/a929062f71b51737.gz",
+    "148": "chunks/b410abbf758cc5ed.gz",
+    "149": "chunks/f19bdae4a3547d68.gz",
+    "150": "chunks/09ec8530467f30f8.gz",
+    "151": "chunks/06ed659218878037.gz",
+    "152": "chunks/1e48be873f9b5820.gz",
+    "153": "chunks/18391a327d3f7fcb.gz",
+    "154": "chunks/217403ec95854b78.gz",
+    "155": "chunks/a00869db20ed1d67.gz",
+    "156": "chunks/4f88ee9571203237.gz",
+    "157": "chunks/cdc296723c7b1538.gz",
+    "158": "chunks/3f3cd5350c04df28.gz",
+    "159": "chunks/448e0520b8a0ffb8.gz",
+    "160": "chunks/834dbc9d267b1c47.gz",
+    "161": "chunks/a84750124d2b223a.gz",
+    "162": "chunks/cf127c1aa8d11878.gz",
+    "163": "chunks/496c8c0da7a77197.gz",
+    "164": "chunks/975f22d797db9bb8.gz",
+    "165": "chunks/b230136afa1ca28c.gz",
+    "166": "chunks/422feba4fca7b978.gz",
+    "167": "chunks/2f0152d240cc135d.gz",
+    "168": "chunks/b3f2fe86357642ae.gz",
+    "169": "chunks/db1bf1af4151d023.gz",
+    "170": "chunks/45c138a36ed73dcd.gz",
+    "171": "chunks/1fee64fbdd09479b.gz",
+    "172": "chunks/a9545f5f2e55c80e.gz",
+    "173": "chunks/e48ce02c96c7f384.gz",
+    "174": "chunks/9885352062d0b1a8.gz",
+    "175": "chunks/414cfa62068f4d41.gz",
+    "176": "chunks/f84bacf5ac03d933.gz",
+    "177": "chunks/a064ddb6b7162772.gz",
+    "178": "chunks/95895cd4a9007bee.gz",
+    "179": "chunks/0f1fc09be7b0bf17.gz",
+    "180": "chunks/1cf15af2511b4381.gz",
+    "181": "chunks/57d65df6ae05ee5c.gz",
+    "182": "chunks/068a2e7eb1611172.gz",
+    "384": "chunks/65812c88a51c8abe.gz",
+    "640": "chunks/0d9ef934c31c450e.gz",
+    "896": "chunks/a22212631ff4c2f6.gz",
+    "1152": "chunks/5ddd44db5e42a44e.gz",
+    "1920": "chunks/5afe0192f3e229ca.gz",
+    "1921": "chunks/3aa4aa03005c221b.gz",
+    "1922": "chunks/3cbd5ef023f0e7eb.gz",
+    "1923": "chunks/12cca924f539e526.gz",
+    "1924": "chunks/b07d8bf18b27254b.gz",
+    "1925": "chunks/78166a84f4fa8ab7.gz",
+    "1926": "chunks/2ee2db25c8af5b97.gz",
+    "1927": "chunks/0d31901cc91eab98.gz",
+    "2048": "chunks/9dfbbff3a0362fda.gz",
+    "2049": "chunks/e4f96746035533e2.gz",
+    "2080": "chunks/7bf1d61ccda611a4.gz",
+    "2176": "chunks/9709ca94a0c23ad5.gz",
+    "2177": "chunks/2acdd47c9d2b4f9a.gz",
+    "2178": "chunks/b4b12d846ea0472b.gz",
+    "2179": "chunks/91f2328e9802128b.gz",
+    "2180": "chunks/d8a0e758382fa521.gz",
+    "2181": "chunks/0e9fb49601687d6e.gz",
+    "2182": "chunks/5b3a278483309e2d.gz",
+    "2183": "chunks/aac7ce585ee64a68.gz",
+    "2184": "chunks/8bd46a5db3deedf1.gz",
+    "2185": "chunks/238aa8f2fef62c5d.gz",
+    "2186": "chunks/81cf15e997d553e0.gz",
+    "2187": "chunks/2973755ec2d802da.gz",
+    "2188": "chunks/373a9bf28faf0a73.gz",
+    "2189": "chunks/7f5aa381b4c200cf.gz",
+    "2190": "chunks/0cce44f335305c18.gz",
+    "2191": "chunks/160335ee5a4b0649.gz",
+    "2192": "chunks/7e6b8d88b770d78d.gz",
+    "2193": "chunks/4067929246dbd299.gz",
+    "2194": "chunks/fee12e9e83a81d10.gz",
+    "2195": "chunks/19c207f11b6ecef7.gz",
+    "2196": "chunks/54e136d10e6cce34.gz",
+    "2197": "chunks/3c8f1acc0990a83c.gz",
+    "2198": "chunks/c58ca0a3f1f8217f.gz",
+    "2199": "chunks/152bb957751ea958.gz",
+    "2200": "chunks/c39208caa031efe1.gz",
+    "2201": "chunks/e3222f5f82797da3.gz",
+    "2202": "chunks/5e87b206da186dd0.gz",
+    "2203": "chunks/d391640b56a71501.gz",
+    "2204": "chunks/f8ba1d0885c8cab4.gz",
+    "2205": "chunks/fca52f6ef94acafe.gz",
+    "2206": "chunks/d95de7e62dda97fc.gz",
+    "2207": "chunks/172d14d1f36da875.gz",
+    "2208": "chunks/5a1c408ed2071f44.gz",
+    "2209": "chunks/ee161454c6069deb.gz",
+    "2210": "chunks/baab6bd323e779b3.gz",
+    "2211": "chunks/220b8cb2398f8a80.gz",
+    "2212": "chunks/56faf585fcf006d1.gz",
+    "2213": "chunks/e2c8c40a9b7679a5.gz",
+    "2214": "chunks/73e26182019ae668.gz",
+    "2215": "chunks/4682a0feecb0db54.gz",
+    "2216": "chunks/5833da9fb5c79390.gz",
+    "2217": "chunks/9b18506608862016.gz",
+    "2218": "chunks/9601027d2b419cd5.gz",
+    "2219": "chunks/c52c5a524b7f0339.gz",
+    "2220": "chunks/f8b5ec2a8ea8a470.gz",
+    "2221": "chunks/ad22bd9f6632584a.gz",
+    "2222": "chunks/12537a092dd84237.gz",
+    "2223": "chunks/2d16f19c6fa04ebb.gz",
+    "2224": "chunks/40a249d399daf56b.gz",
+    "2225": "chunks/44c795ddd0635ac1.gz",
+    "2226": "chunks/b6fcb838cae02948.gz",
+    "2227": "chunks/dc2f83e9e58e9ac0.gz",
+    "2228": "chunks/67e1ee037af30e7b.gz",
+    "2229": "chunks/4f1906584ecc96de.gz",
+    "2230": "chunks/3d2bf422d86b4e54.gz",
+    "2231": "chunks/7e23870d08df7c7a.gz",
+    "2232": "chunks/0a9eebc96ec62ea0.gz",
+    "2233": "chunks/536ccba0c4c43434.gz",
+    "2234": "chunks/06297dad562a44be.gz",
+    "2235": "chunks/2c71de26ce58ca24.gz",
+    "2236": "chunks/771e83e4498899a0.gz",
+    "2237": "chunks/d3e2ee6c6ab3ff36.gz",
+    "2238": "chunks/c9c1cfd8c0939f5d.gz",
+    "2239": "chunks/4e150af1c5e4a7b1.gz",
+    "2240": "chunks/d0135af651a8fd84.gz",
+    "2241": "chunks/1847ec21931dac12.gz",
+    "2242": "chunks/b0bc7525cfb29f26.gz",
+    "2243": "chunks/e62f5288f1ab8e04.gz",
+    "2244": "chunks/b571cbad522d16c3.gz",
+    "2245": "chunks/9f9d1b34bfbe8183.gz",
+    "2246": "chunks/c67ced28c76f37b0.gz",
+    "2247": "chunks/ba1c6a013fa2de6e.gz",
+    "2248": "chunks/955513c6e7fcc7d2.gz",
+    "2249": "chunks/9fe4b8260af46410.gz",
+    "2250": "chunks/ae325ab589060f59.gz",
+    "2251": "chunks/5ac1ee126cec20d1.gz",
+    "2252": "chunks/554fd2cf77180ead.gz",
+    "2253": "chunks/04138ed9abcebbf4.gz",
+    "2254": "chunks/57a97f04ca5d61f6.gz",
+    "2255": "chunks/a53d11b7dd79f346.gz",
+    "2256": "chunks/1f2c82d0fa596165.gz",
+    "2257": "chunks/2e56e131f4f01598.gz",
+    "2258": "chunks/b34ec2d4ebf3058e.gz",
+    "2259": "chunks/2b588c6527adef52.gz",
+    "2260": "chunks/b933f48ba9fd7631.gz",
+    "2261": "chunks/f073132e53c7c236.gz",
+    "2262": "chunks/a733e9977d04ddcb.gz",
+    "2263": "chunks/09210e3c686dc3d6.gz",
+    "2264": "chunks/628c4964d456283b.gz",
+    "2265": "chunks/ca8777ff713531a4.gz",
+    "2266": "chunks/dd7715e5c583e9e9.gz",
+    "2267": "chunks/40be0c9ba370f48d.gz",
+    "2268": "chunks/0bee6c76d00e0068.gz",
+    "2269": "chunks/3b46361d2c7188ce.gz",
+    "2270": "chunks/8a59dcb187afcd50.gz",
+    "2271": "chunks/2e8d01430f916a04.gz",
+    "2272": "chunks/0035a4d3bdd18101.gz",
+    "2273": "chunks/74f2353b1479308b.gz",
+    "2274": "chunks/4a12173b03aaf62c.gz",
+    "2275": "chunks/91dae1f1d18ae638.gz",
+    "3200": "chunks/a81654f8b9572423.gz",
+    "3456": "chunks/7b0e82ad71d83b89.gz"
+  },
+  "stats": {
+    "nonZeroChunks": 169,
+    "uniqueChunks": 169,
+    "rawBytes": 177209344,
+    "compressedBytes": 52039564
+  },
+  "distro": {
+    "name": "alpine",
+    "image": "alpine-3.24.4-7709c4a26075de90",
+    "sha256": "562fe5903b78ff621cb06ba89c16a07a62eb951fbbad3a2873975a09541c28bc",
+    "size": 4046848,
+    "chunkSize": 1048576,
+    "encoding": "gzip",
+    "chunks": {
+      "0": "distro/chunks/e97b4b152c922fa1.gz",
+      "1": "distro/chunks/ee98345d8e8e358d.gz",
+      "2": "distro/chunks/a413c1974db112d9.gz",
+      "3": "distro/chunks/326660b7c30b1f40.gz"
+    },
+    "stats": {
+      "nonZeroChunks": 4,
+      "uniqueChunks": 4,
+      "rawBytes": 4046848,
+      "compressedBytes": 3972795
+    },
+    "boot": [
+      0,
+      3
+    ],
+    "bootBundle": {
+      "file": "distro/boot/2c32ecaa384a60f1.gz",
+      "blockSize": 16384,
+      "runs": [
+        [
+          0,
+          58
+        ],
+        [
+          235,
+          12
+        ]
+      ]
+    }
+  },
+  "tools": {
+    "node": "v24.24.0",
+    "python": "Python 3.14.11",
+    "zsh": "zsh 5.9 (aarch64-alpine-linux-musl)",
+    "git": "git version 2.54.1",
+    "curl": "curl 8.23.0 (aarch64-alpine-linux-musl) libcurl/8.23.0 OpenSSL/3.5.9 zlib/1.3.2 brotli/1.2.1 zstd/1.6.0 c-ares/1.34.9 libidn2/2.3.8 libpsl/0.21.5 nghttp2/1.70.0",
+    "tmux": "tmux 3.7c",
+    "zoxide": "zoxide 0.9.9"
+  },
+  "plugins": [
+    {
+      "repository": "zdharma-continuum/zinit",
+      "revision": "d7b10fcab51ea034aa7df5d241604b3e6bf46449",
+      "sha256": "0edad49405977437aa6533b7738317dfa7e7b2b25e8d40b106ba409301e35b76"
+    },
+    {
+      "repository": "ohmyzsh/ohmyzsh",
+      "revision": "c0140703a53eb0d22be44f7bac318d0baacc927c",
+      "sha256": "9b0661db3e7466dd396de2a1591ff9b5981572417649254c9d656ac086b09251"
+    },
+    {
+      "repository": "zdharma-continuum/fast-syntax-highlighting",
+      "revision": "4672ad5dd9ad68a7effc1476d65afb7c584ce2b3",
+      "sha256": "b3cc42c674cb7fc84c225b8a36eb9c45a9f965348e235e7b3bc97c74e58c5299"
+    },
+    {
+      "repository": "zsh-users/zsh-completions",
+      "revision": "989b23277ab33e8d5e82df6aed936e846db9d8b8",
+      "sha256": "5930d81617f5cca0937383dd354c7c78efda44375c9a8808a238c8671be11c77"
+    },
+    {
+      "repository": "zsh-users/zsh-autosuggestions",
+      "revision": "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5",
+      "sha256": "20665e469e720e674964a66854d5534b9af78cdfd438512746ecd1ade8e819ce"
+    },
+    {
+      "repository": "zthxxx/jovial",
+      "revision": "3fde255dde2a7b64356be0e06f90360a7c60bb10"
+    }
+  ],
+  "defaults": {
+    "hostname": "unkernel",
+    "user": "zthxxx",
+    "cwd": "/home/zthxxx/Project",
+    "shell": "/usr/local/bin/jovial-shell"
+  },
+  "shell": {
+    "mode": "lean",
+    "highlighting": true,
+    "suggestions": false,
+    "completionCache": "prebuilt"
+  },
+  "projects": [
+    {
+      "name": "node-demo",
+      "branch": "feat/greeting"
+    },
+    {
+      "name": "python-demo",
+      "branch": "main",
+      "venv": "venv"
+    },
+    {
+      "name": "git-demo",
+      "branch": "feat/preview"
+    }
+  ],
+  "boot": [
+    0,
+    2,
+    1920,
+    34,
+    2048,
+    2080,
+    2176,
+    2049,
+    2205,
+    2225,
+    2216,
+    2227,
+    2217,
+    2247,
+    2212,
+    2220,
+    2274,
+    2251,
+    2219,
+    2218,
+    2263,
+    2259,
+    2224,
+    2275,
+    2271,
+    2232,
+    2231,
+    2246,
+    2230,
+    2221,
+    2228,
+    2226,
+    2229,
+    2184,
+    2187,
+    2183,
+    2186,
+    2185,
+    2234,
+    2191,
+    2272
+  ],
+  "bootBundle": {
+    "file": "boot/e6db190f56a06a81.gz",
+    "blockSize": 16384,
+    "runs": [
+      [
+        0,
+        1
+      ],
+      [
+        128,
+        1
+      ],
+      [
+        132,
+        1
+      ],
+      [
+        136,
+        1
+      ],
+      [
+        2184,
+        4
+      ],
+      [
+        122880,
+        1
+      ],
+      [
+        131072,
+        1
+      ],
+      [
+        131075,
+        2
+      ],
+      [
+        131080,
+        9
+      ],
+      [
+        131104,
+        64
+      ],
+      [
+        133128,
+        5
+      ],
+      [
+        133134,
+        1
+      ],
+      [
+        133136,
+        2
+      ],
+      [
+        133139,
+        1
+      ],
+      [
+        133141,
+        1
+      ],
+      [
+        139264,
+        1
+      ],
+      [
+        139323,
+        1
+      ],
+      [
+        139739,
+        10
+      ],
+      [
+        139783,
+        5
+      ],
+      [
+        139791,
+        18
+      ],
+      [
+        139841,
+        21
+      ],
+      [
+        139864,
+        12
+      ],
+      [
+        139882,
+        9
+      ],
+      [
+        139900,
+        59
+      ],
+      [
+        139979,
+        9
+      ],
+      [
+        140241,
+        9
+      ],
+      [
+        141122,
+        25
+      ],
+      [
+        141181,
+        3
+      ],
+      [
+        141611,
+        2
+      ],
+      [
+        141618,
+        1
+      ],
+      [
+        141826,
+        22
+      ],
+      [
+        141850,
+        26
+      ],
+      [
+        141879,
+        43
+      ],
+      [
+        141938,
+        13
+      ],
+      [
+        141959,
+        5
+      ],
+      [
+        141976,
+        5
+      ],
+      [
+        142002,
+        5
+      ],
+      [
+        142010,
+        9
+      ],
+      [
+        142023,
+        22
+      ],
+      [
+        142048,
+        23
+      ],
+      [
+        142075,
+        13
+      ],
+      [
+        142138,
+        2
+      ],
+      [
+        142141,
+        1
+      ],
+      [
+        142144,
+        1
+      ],
+      [
+        142151,
+        1
+      ],
+      [
+        142157,
+        1
+      ],
+      [
+        142168,
+        1
+      ],
+      [
+        142174,
+        1
+      ],
+      [
+        142196,
+        1
+      ],
+      [
+        142361,
+        3
+      ],
+      [
+        142371,
+        3
+      ],
+      [
+        142415,
+        3
+      ],
+      [
+        142468,
+        1
+      ],
+      [
+        142491,
+        1
+      ],
+      [
+        142498,
+        1
+      ],
+      [
+        142504,
+        1
+      ],
+      [
+        142507,
+        1
+      ],
+      [
+        142530,
+        12
+      ],
+      [
+        142603,
+        2
+      ],
+      [
+        142607,
+        5
+      ],
+      [
+        142633,
+        1
+      ],
+      [
+        142651,
+        1
+      ],
+      [
+        142682,
+        1
+      ],
+      [
+        142699,
+        2
+      ],
+      [
+        142779,
+        1
+      ],
+      [
+        142794,
+        5
+      ],
+      [
+        142829,
+        6
+      ],
+      [
+        142897,
+        3
+      ],
+      [
+        142902,
+        1
+      ],
+      [
+        143005,
+        1
+      ],
+      [
+        143028,
+        1
+      ],
+      [
+        143782,
+        2
+      ],
+      [
+        143870,
+        2
+      ],
+      [
+        144124,
+        3
+      ],
+      [
+        144634,
+        1
+      ],
+      [
+        144894,
+        1
+      ],
+      [
+        145407,
+        1
+      ],
+      [
+        145418,
+        2
+      ],
+      [
+        145575,
+        1
+      ],
+      [
+        145594,
+        3
+      ],
+      [
+        145604,
+        1
+      ],
+      [
+        145617,
+        1
+      ],
+      [
+        145623,
+        1
+      ],
+      [
+        145627,
+        1
+      ],
+      [
+        145637,
+        3
+      ]
+    ]
+  }
+}

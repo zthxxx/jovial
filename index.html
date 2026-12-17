@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>(() => {
+  if (typeof WebAssembly !== 'object' || typeof WebAssembly.Suspending !== 'function' || typeof WebAssembly.promising !== 'function')
+    return
+
+  const key = 'jovial:isolation-reload'
+  if (window.crossOriginIsolated) {
+    try {
+      sessionStorage.removeItem(key)
+    }
+    catch {}
+    return
+  }
+
+  const host = location.hostname
+  if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]')
+    return
+  if (!('serviceWorker' in navigator))
+    return
+
+  const base = "/"
+  const script = new URL(`${base}coi-sw.js`, location.href).href
+  const scope = new URL(base, location.href).href
+  let mayReload = false
+  try {
+    mayReload = sessionStorage.getItem(key) === null
+  }
+  catch {}
+
+  const reloadOnce = () => {
+    try {
+      sessionStorage.setItem(key, String(Date.now()))
+    }
+    catch {
+      return
+    }
+    location.reload()
+  }
+
+  navigator.serviceWorker.register(script, { scope, updateViaCache: 'none' })
+    .then((registration) => {
+      if (!mayReload)
+        return
+      const worker = registration.installing || registration.waiting || registration.active
+      if (!worker)
+        return
+      if (worker.state === 'activated')
+        return reloadOnce()
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'activated')
+          reloadOnce()
+      })
+    })
+    .catch(() => {})
+})()
+</script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="A clean and fast Zsh theme with a responsive prompt. Try Jovial live, explore Git and development environments, and get a straightforward shell without unnecessary complexity." />
+    <script>
+      (() => {
+        let theme = 'dark'
+        try {
+          const saved = localStorage.getItem('jovial-color-scheme')
+          if (saved === 'dark' || saved === 'light') theme = saved
+        } catch {}
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
+    <title>Jovial — a fast, two-line Zsh prompt</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="/assets/index-BMrAvPut.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/terminal-CKhrZj5H.js">
+    <link rel="stylesheet" crossorigin href="/assets/style-phArnrKn.css">
+    <link rel="preload" as="font" type="font/ttf" href="/fonts/HackNerdFontMono-Regular.ttf" crossorigin="anonymous">
+    <link rel="preload" as="font" type="font/ttf" href="/fonts/HackNerdFontMono-Bold.ttf" crossorigin="anonymous">
+    <script>if (typeof WebAssembly === 'object' && typeof WebAssembly.Suspending === 'function' && typeof WebAssembly.promising === 'function') {
+  for (const href of ["/runtime/manifest.json?v=565dc9418ad43923dd1e4ab4f00580820d78c99ce59464319416a5fefdafcf69","/runtime/boot/e6db190f56a06a81.gz","/runtime/distro/boot/2c32ecaa384a60f1.gz","/assets/unkernel-Bi0_7Fv0.wasm"]) {
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'fetch'
+    link.crossOrigin = 'anonymous'
+    link.fetchPriority = 'low'
+    link.href = href
+    document.head.append(link)
+  }
+}</script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <a class="brand" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 32 32"><use href="/favicon.svg#mark" /></svg>jovial</a>
+        <nav class="page-nav" aria-label="Project">
+          <a class="install-link" href="#install">Install</a>
+          <a id="github-link" class="github-link" href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer" aria-label="Jovial on GitHub">
+            <!-- GitHub mark: primer/octicons@68ec2de8, icons/mark-github-24.svg (MIT). -->
+            <svg class="github-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943" /></svg>
+            <span class="github-star-badge"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m10 2 2.45 4.96 5.47.8-3.96 3.86.94 5.46L10 14.5l-4.9 2.58.94-5.46L2.08 7.76l5.47-.8Z" /></svg><span id="github-star-count">Star</span></span>
+          </a>
+          <button id="theme-toggle" class="theme-toggle" data-theme-toggle type="button" aria-label="Switch to light theme" title="Switch to light theme">
+            <svg class="theme-icon theme-icon-light" aria-hidden="true" viewBox="0 0 24 24"><g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></g></svg>
+            <svg class="theme-icon theme-icon-dark" aria-hidden="true" viewBox="0 0 24 24"><path id="moon" d="M20.6 13.2A8.8 8.8 0 0 1 10.8 3.4 8.8 8.8 0 1 0 20.6 13.2Z"/></svg>
+            <span id="theme-toggle-label">Light theme</span>
+          </button>
+        </nav>
+      </header>
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <canvas id="wave" aria-hidden="true"></canvas>
+          <h1 id="page-title">Two lines.<br>One <em>fast</em> Zsh prompt.</h1>
+          <p>Your path grows on line one. <a href="#two-lines">Type from the same spot on line two.</a><br>
+            <a href="#async-rendering">Asynchronous rendering</a> prepares the next prompt in <a class="speed" href="#benchmark">~1.5ms</a> in our 100,000-file benchmark.</p>
+        </section>
+        <div class="explore" role="group" aria-labelledby="command-detail">
+          <span id="command-detail">Run a command</span>
+          <div class="demos" id="demos"></div>
+        </div>
+        <section class="workspace" id="live-preview" aria-label="Live terminal" data-ui>
+          <div class="terminal-bar">
+            <div class="terminal-navigation"><div id="terminal-tabs" class="terminal-tabs" role="tablist" aria-label="Terminal tabs"></div><button id="new-terminal" type="button" aria-label="New terminal" title="Open a new terminal in ~/Project">+</button></div>
+            <div class="terminal-actions"><button id="reset" type="button" title="Restart all terminals with a fresh environment">Restart all</button><button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" /></svg></button></div>
+          </div>
+          <div class="terminal-body">
+            <div id="terminal-panels" class="terminal-panels"></div>
+            <div id="boot" class="boot">
+              <div class="boot-content">
+                <h2 id="boot-title" role="status"><span class="boot-prompt" aria-hidden="true">❯</span><span id="boot-label">Booting Linux…</span></h2>
+                <ol id="boot-stages" class="boot-stages">
+                  <li data-stage="kernel" data-state="waiting"><span class="boot-mark" aria-hidden="true">○</span><span>Download kernel</span><span class="boot-detail">WebAssembly</span></li>
+                  <li data-stage="disk" data-state="waiting"><span class="boot-mark" aria-hidden="true">○</span><span>Download disk</span><span class="boot-detail">Alpine Linux</span></li>
+                  <li data-stage="linux" data-state="waiting"><span class="boot-mark" aria-hidden="true">○</span><span>Boot Linux</span><span class="boot-detail">Kernel and init</span></li>
+                  <li data-stage="shell" data-state="waiting"><span class="boot-mark" aria-hidden="true">○</span><span>Start shell</span><span class="boot-detail">Zsh and Jovial</span></li>
+                </ol>
+                <progress id="boot-progress" max="1" value="0" aria-label="Kernel and disk download progress"></progress>
+                <p id="boot-detail" hidden></p>
+                <button id="retry" type="button" hidden>Try again</button>
+              </div>
+            </div>
+          </div>
+          <div class="mobile-keys" aria-label="Terminal keys"><button type="button" data-key="escape">Esc</button><button type="button" data-key="tab">Tab</button><button type="button" data-key="interrupt">Ctrl C</button><button type="button" data-key="up" aria-label="Previous command">↑</button><button type="button" data-key="down" aria-label="Next command">↓</button></div>
+          <div class="terminal-status"><span id="status" role="status">Starting Linux</span><span id="dimensions"></span></div>
+        </section>
+        <section class="showcase" aria-labelledby="showcase-title">
+          <h2 id="showcase-title">Inside the prompt<span aria-hidden="true">.</span></h2>
+          <article id="two-lines">
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M13 5H7a3 3 0 0 0-3 3v13a3 3 0 0 0 3 3h11m-5-5 5 5-5 5M19 5h8M24 19v10"/></svg>
+              <h3>Why two lines?</h3>
+              <p>On a single line, a longer path or branch pushes your cursor sideways. You have to find it again, and you lose room to type.</p>
+              <p>Jovial puts the path and Git status up top. <strong>The second line is yours.</strong> Four folders deep, every command still starts in the same spot, with the full line to spare.</p>
+            </div>
+            <div class="illustration">
+              <button class="example" type="button" aria-label="Enlarge two-line prompt example">
+                <img data-dark="/showcase/two-lines.png" data-light="/showcase/two-lines-light.png" alt="Three commands aligned at the same column as the path grows" loading="lazy" fetchpriority="low" width="1536" height="512">
+              </button>
+            </div>
+          </article>
+          <article id="async-rendering">
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="7" cy="6" r="3"/><circle cx="7" cy="26" r="3"/><circle cx="25" cy="9" r="3"/><path d="M7 9v14m18-11c0 11-18 2-18 11"/></svg>
+              <h3>Asynchronous rendering</h3>
+              <p>Start typing while Git checks the working tree in the background. When the result arrives, Zsh <strong>redraws the prompt in place, asynchronously.</strong> Your command stays intact.</p>
+              <a id="benchmark" href="https://github.com/zthxxx/jovial#benchmark">
+                <strong>1.50 ms</strong>
+                <span>Median for a new prompt in a 100,000-file repo<br>0.15 ms to redraw · 100 runs on an Apple M5 Pro ↗</span>
+              </a>
+            </div>
+            <div class="illustration">
+              <span class="branches" aria-hidden="true"></span>
+              <button class="example" type="button" aria-label="Enlarge slow-motion Git status replay">
+                <video data-dark="/showcase/git.mp4" data-light="/showcase/git-light.mp4" muted playsinline loop preload="none" width="1536" height="512" aria-label="After a commit, the Git status changes while git log stays on the command line"></video>
+              </button>
+            </div>
+          </article>
+          <article id="terminal-width">
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 5v22M30 5v22M7 16h18M12 11l-5 5 5 5m8-10 5 5-5 5"/></svg>
+              <h3>Adapts to terminal width</h3>
+              <p>Split your terminal and Jovial hides the clock and less important details first. <strong>Your path stays in view.</strong> Widen the pane and the details return.</p>
+            </div>
+            <div class="illustration">
+              <span class="ruler" aria-hidden="true"><span class="caliper"></span></span>
+              <button class="example animated responsive" type="button" aria-label="Enlarge wide and narrow prompt examples">
+                <img data-dark="/showcase/wide.png" data-light="/showcase/wide-light.png" alt="A wide prompt showing the Node.js version, Git branch and clock" loading="lazy" fetchpriority="low" width="1536" height="512">
+                <img data-dark="/showcase/narrow.png" data-light="/showcase/narrow-light.png" alt="The same prompt in a narrow terminal with fewer details" loading="lazy" fetchpriority="low" width="1536" height="512">
+              </button>
+            </div>
+          </article>
+          <article id="adaptive-colors">
+            <div class="feature-copy">
+              <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path fill="currentColor" d="M16 4a12 12 0 0 1 0 24Z"/></svg>
+              <h3>Matches light and dark backgrounds</h3>
+              <p>Jovial reads your terminal’s background when Zsh starts and picks a palette that keeps paths, branches and active environments easy to spot.</p>
+              <button class="theme-demo" type="button" data-theme-toggle>
+                <svg class="theme-icon theme-icon-light" aria-hidden="true" viewBox="0 0 24 24"><use href="#sun"/></svg>
+                <svg class="theme-icon theme-icon-dark" aria-hidden="true" viewBox="0 0 24 24"><use href="#moon"/></svg>
+                <span>Switch to light theme</span>
+              </button>
+            </div>
+            <div class="illustration">
+              <button class="example" type="button" aria-label="Enlarge and compare light and dark prompt examples">
+                <img data-dark="/showcase/dark.png" data-light="/showcase/light.png" data-compare alt="Python virtual environment and syntax highlighting in Jovial" loading="lazy" fetchpriority="low" width="1536" height="512">
+              </button>
+            </div>
+          </article>
+        </section>
+        <section id="install" class="install" aria-labelledby="install-title">
+          <div class="install-intro">
+            <h2 id="install-title">Install<span>.</span></h2>
+            <p>Ask your coding agent, or choose one method for your shell. You’ll need Zsh 5.3 or newer.</p>
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <div class="instructions">
+            <div class="agent-request">
+              <div class="snippet-head">
+                <h3>Ask your agent</h3>
+                <button type="button" data-copy="agent-prompt">Copy prompt</button>
+              </div>
+              <p id="agent-prompt">Read https://github.com/zthxxx/jovial/blob/master/README.md and install the Jovial Zsh theme using the method that fits my current setup. Keep my existing plugins and settings.</p>
+            </div>
+            <div class="guide-tabs" id="methods" role="tablist" aria-label="Install method">
+              <button type="button" role="tab" aria-controls="installer">installer.sh</button>
+              <button type="button" role="tab" aria-controls="zinit">Zinit</button>
+              <button type="button" role="tab" aria-controls="antigen">Antigen</button>
+              <button type="button" role="tab" aria-controls="plain">Plain Zsh</button>
+            </div>
+            <div id="installer">
+              <p>Run in your terminal with Bash, curl and Git. The <a href="https://github.com/zthxxx/jovial/blob/master/installer.sh">installer</a> detects Oh My Zsh, Zinit, Antigen or plain Zsh. It backs up your existing .zshrc before editing and gives manual steps if it can’t safely update it.</p>
+              <pre><code>curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/installer.sh | bash</code></pre>
+            </div>
+            <div id="zinit">
+              <p>Add this to your .zshrc after loading Zinit, replacing your current theme. <a href="https://github.com/zthxxx/jovial/blob/master/examples/zinit.zshrc">Full example ↗</a></p>
+              <pre><code>zinit light-mode depth=1 multisrc='*.plugin.zsh' for zthxxx/jovial</code></pre>
+            </div>
+            <div id="antigen">
+              <p>Replace your theme declaration with these lines before <code>antigen apply</code> in your .zshrc. <a href="https://github.com/zthxxx/jovial/blob/master/examples/antigen.zshrc">Full example ↗</a></p>
+              <pre><code>antigen theme zthxxx/jovial
+antigen bundle zthxxx/jovial</code></pre>
+            </div>
+            <div id="plain">
+              <p>Download the theme once in your terminal. No framework required.</p>
+              <pre><code>mkdir -p "$HOME/.config/jovial"
+curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-theme -o "$HOME/.config/jovial/jovial.zsh-theme"</code></pre>
+              <p>Then add this line to your .zshrc.</p>
+              <pre><code>source "$HOME/.config/jovial/jovial.zsh-theme"</code></pre>
+            </div>
+            <p class="after-install">Open a new Zsh session to load Jovial. <a href="#customization">Customize your prompt ↓</a></p>
+          </div>
+        </section>
+        <section id="customization" tabindex="-1" aria-labelledby="custom-title">
+          <h2 id="custom-title">Customization<span>.</span></h2>
+          <p>Start with a preset, then make it yours. Share a link or copy your settings from <strong>.zshrc</strong>.</p>
+          <div class="style-bar">
+            <h3>Presets</h3>
+            <span>Every export includes both light and dark palettes.</span>
+            <button type="button" id="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h12a6 6 0 0 1 0 12h-4"/></svg>
+            </button>
+            <button type="button" id="redo" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5m5-5H9a6 6 0 0 0 0 12h4"/></svg>
+            </button>
+            <button type="button" id="share-options" title="Copy a link to your current settings">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+              <span>Share</span>
+            </button>
+          </div>
+          <div id="share-notice" role="status" hidden></div>
+          <div id="preset-strip" role="group" aria-label="Prompt presets"></div>
+          <div class="prompt-editor">
+            <div class="editor-bar">
+              <div class="editor-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
+                Prompt editor
+              </div>
+              <label class="filter-settings">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+                <input type="search" placeholder="Search" aria-label="Find a setting" autocomplete="off">
+              </label>
+              <div class="mode-picker" role="group" aria-label="Preview background">
+                <button type="button" data-mode="auto" title="Preview using the page background">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg>Auto
+                </button>
+                <button type="button" data-mode="light" title="Preview a light terminal"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sun"/></svg>Light</button>
+                <button type="button" data-mode="dark" title="Preview a dark terminal"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#moon"/></svg>Dark</button>
+              </div>
+              <span id="edit-count" aria-live="polite"></span>
+              <button type="button" id="import-options" aria-haspopup="dialog">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>Import .zshrc
+              </button>
+              <button type="button" id="reset-options">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 2 8"/></svg>Reset all
+              </button>
+            </div>
+            <div class="editor-body">
+              <div class="editor-rail">
+                <div id="option-groups" role="tablist" aria-label="Prompt settings">
+                  <button type="button" role="tab" aria-controls="options-prompt">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10"/></svg>Layout
+                  </button>
+                  <button type="button" role="tab" aria-controls="options-symbols">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8"/></svg>Symbols
+                  </button>
+                  <button type="button" role="tab" aria-controls="options-affixes">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V5h16v3m-8-3v14m-4 0h8"/></svg>Text &amp; time
+                  </button>
+                  <button type="button" role="tab" aria-controls="options-colors">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 21a9.5 9.5 0 1 1 8.5-10c0 4-3 4-6 4-4 0 .5 6-2.5 6Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11.5" cy="7" r="1"/><circle cx="16.5" cy="9" r="1"/></svg>Colors
+                  </button>
+                </div>
+                <a href="https://github.com/zthxxx/jovial#customization" target="_blank" rel="noopener noreferrer">Reference ↗</a>
+              </div>
+              <div id="settings">
+                <div id="options-prompt"></div>
+                <div id="options-symbols"></div>
+                <div id="options-affixes"></div>
+                <div id="options-colors"></div>
+                <div id="no-settings" role="status" hidden>No matching settings. Try “clock”, “arrow” or “path”.</div>
+              </div>
+            </div>
+            <div class="custom-output">
+              <div class="snippet-head">
+                <div class="terminal-tabs" id="output-tabs" role="tablist" aria-label="Customization output">
+                  <button type="button" role="tab" aria-controls="custom-terminal"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8"/></svg>Terminal</button>
+                  <button type="button" role="tab" aria-controls="config-panel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg>.zshrc</button>
+                </div>
+                <div class="preview-location">
+                  <button id="try-git" type="button"></button>
+                  <div class="select-field"><select id="preview-path" aria-label="Preview directory"></select></div>
+                </div>
+                <div class="config-actions" hidden>
+                  <button type="button" data-copy="config-code">Copy code</button>
+                  <button type="button" data-copy="config-code" data-agent>Copy for Agent</button>
+                </div>
+              </div>
+              <div id="custom-terminal">
+                <div id="custom-panels"></div>
+                <div id="custom-state" role="status">Loading preview…</div>
+                <button id="retry-preview" type="button" hidden>Restart preview</button>
+              </div>
+              <pre id="config-panel"><code id="config-code"></code></pre>
+            </div>
+          </div>
+        </section>
+        <dialog id="replace-settings" aria-labelledby="replace-title" aria-describedby="replace-description">
+          <form method="dialog">
+            <h3 id="replace-title">Replace your changes?</h3>
+            <p id="replace-description"></p>
+            <div>
+              <button type="submit" value="cancel" autofocus>Keep editing</button>
+              <button type="submit" value="replace">Replace changes</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="import-dialog" aria-labelledby="import-title">
+          <h3 id="import-title">Import .zshrc</h3>
+          <p>Paste your settings or choose a .zshrc file. Your browser reads supported Jovial assignments locally without uploading or running the file.</p>
+          <div class="import-file">
+            <input type="file" id="zshrc-file" hidden>
+            <button id="choose-zshrc" type="button">Choose file</button>
+            <span id="file-name"></span>
+            <button id="remove-zshrc" type="button" hidden>Remove</button>
+          </div>
+          <textarea aria-label="Jovial settings" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autofocus placeholder="JOVIAL_SYMBOL[arrow]='❯'&#10;JOVIAL_PROMPT_ORDER=( user path git-info )"></textarea>
+          <div id="import-summary" role="status"></div>
+          <details id="skipped-lines" hidden><summary>Skipped lines</summary><ul></ul></details>
+          <div id="normalized" hidden>
+            <h4>Normalized .zshrc</h4>
+            <pre><code></code></pre>
+          </div>
+          <p>Applying replaces your edits here. Other settings return to their defaults.</p>
+          <div class="import-actions">
+            <button type="button" id="cancel-import">Cancel</button>
+            <button type="button" id="apply-import" disabled>Apply settings</button>
+          </div>
+        </dialog>
+        <dialog id="viewer" aria-label="Prompt example">
+          <div class="viewer-controls">
+            <button type="button" id="switch-frame">Switch view</button>
+            <button type="button" id="toggle-replay" hidden>Pause</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="close-viewer" aria-label="Close preview">×</button>
+          </div>
+          <div class="viewer-stage"><img alt=""><video muted playsinline loop hidden aria-label="Slow-motion Git status replay"></video></div>
+        </dialog>
+      </main>
+      <footer class="page-footer">
+        <p><svg aria-hidden="true" viewBox="0 0 32 32"><use href="/favicon.svg#mark" /></svg> Jovial by zthxxx</p>
+        <nav aria-label="Jovial resources"><a href="https://github.com/zthxxx/jovial#features--preview" target="_blank" rel="noopener noreferrer">Documentation</a><a href="https://github.com/zthxxx/jovial" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://github.com/zthxxx/jovial/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">License</a></nav>
+      </footer>
+    </div>
+    <noscript><p class="noscript">Enable JavaScript to start the terminal. You can also <a href="https://github.com/zthxxx/jovial#features--preview">view Jovial screenshots</a>.</p></noscript>
+  </body>
+</html>
