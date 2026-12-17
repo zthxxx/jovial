@@ -1,3 +1,5 @@
+import { formatConfig } from './export.ts'
+
 export interface Option {
   key: string
   label: string
@@ -180,12 +182,5 @@ export function previewConfig(values: Values): { before: string, after: string }
 }
 
 export function generateConfig(values: Values): string {
-  const { before, after } = previewConfig(values)
-  const blocks: string[] = []
-  if (before) blocks.push('# Before loading Jovial\n' + before)
-  if (after) blocks.push('# After loading Jovial\n' + after)
-  if (!blocks.length) {
-    return "# Jovial uses its defaults. Try changing the arrow.\n# JOVIAL_SYMBOL[arrow]='→'"
-  }
-  return blocks.join('\n\n')
+  return formatConfig(previewConfig(values))
 }

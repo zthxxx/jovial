@@ -1,6 +1,53 @@
 import { expect, test } from 'bun:test'
 import { generateConfig, groups } from './options.ts'
+import { configEnd, configStart } from './export.ts'
 import { parseConfig } from './import.ts'
+
+test('a complete .zshrc only imports the marked blocks around the theme loader', () => {
+  const values = { JOVIAL_THEME_MODE: 'dark', 'JOVIAL_SYMBOL[arrow]': '→' }
+  const config = generateConfig(values)
+  const file = [
+    "cat <<'EOF'",
+    "JOVIAL_SYMBOL[corner.top]='ignore me'",
+    'EOF',
+    config.replace(configEnd, configEnd + '\nsource "$HOME/.config/jovial/jovial.zsh-theme"'),
+    'JOVIAL_THEME_MODE=light',
+    'source ~/.aliases',
+  ].join('\n').replaceAll('\n', '\r\n')
+  expect(parseConfig(file)).toEqual({ values, recognized: 2, skipped: [] })
+})
+
+test('block boundaries constrain multiline lists and preserve original line numbers', () => {
+  const result = parseConfig([
+    'source ~/.plugins.zsh',
+    '  ' + configStart,
+    '  JOVIAL_PROMPT_ORDER=(host',
+    '  ' + configEnd,
+    'path)',
+    configStart,
+    "JOVIAL_SYMBOL[arrow]='$(date)'",
+    'JOVIAL_PROMPT_PRIORITY=(path',
+    '  user)',
+    configEnd,
+    'JOVIAL_PROMPT_PRIORITY=(host)',
+  ].join('\n'))
+  expect(result.skipped.map(item => item.line)).toEqual([3, 7])
+  expect(result.values).toEqual({ JOVIAL_PROMPT_PRIORITY: 'path user' })
+})
+
+test('an incomplete marker never extends into unrelated configuration', () => {
+  for (const marker of [configStart, configEnd]) {
+    const result = parseConfig(['JOVIAL_THEME_MODE=dark', marker, 'JOVIAL_THEME_MODE=light'].join('\n'))
+    expect(result.skipped.map(item => item.line)).toEqual([2])
+    expect(result.recognized).toBe(0)
+  }
+  const result = parseConfig([
+    configStart, 'JOVIAL_THEME_MODE=dark',
+    configStart, "JOVIAL_SYMBOL[arrow]='→'", configEnd,
+  ].join('\n'))
+  expect(result.skipped.map(item => item.line)).toEqual([1])
+  expect(result.values).toEqual({ 'JOVIAL_SYMBOL[arrow]': '→' })
+})
 
 test('every editor property survives copying, pasting and regenerating', () => {
   const options = groups.flatMap(group => group.options)

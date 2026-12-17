@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { groups, generateConfig } from './options.ts'
+import { groups, generateConfig, previewConfig } from './options.ts'
 import { normalizeOrders, PromptOrder } from './order.ts'
 
 const lists = groups.flatMap(group => group.options).filter(option => option.kind === 'list')
@@ -11,14 +11,10 @@ test('a single prompt list filters its counterpart without changing its relative
   const input = { [order.key]: 'user path git-info', JOVIAL_THEME_MODE: 'dark' }
   const normalized = normalizeOrders(input)
   expect(normalized).toEqual({ ...input, [priority.key]: 'path git-info user' })
-  expect(generateConfig(normalized)).toBe([
-    '# Before loading Jovial',
-    'JOVIAL_THEME_MODE=dark',
-    '',
-    '# After loading Jovial',
-    'JOVIAL_PROMPT_ORDER=( user path git-info )',
-    'JOVIAL_PROMPT_PRIORITY=( path git-info user )',
-  ].join('\n'))
+  expect(previewConfig(normalized)).toEqual({
+    before: 'JOVIAL_THEME_MODE=dark',
+    after: 'JOVIAL_PROMPT_ORDER=( user path git-info )\nJOVIAL_PROMPT_PRIORITY=( path git-info user )',
+  })
   expect(normalizeOrders({ [priority.key]: 'path host user' })).toEqual({
     [order.key]: 'host user path', [priority.key]: 'path host user',
   })
@@ -74,7 +70,7 @@ test('all hidden, individual restore and reset keep the generated arrays in sync
   state.toggle('path')
   expect(state.active(priority)).toEqual(['path'])
   state.reset(priority)
-  expect(config()).toBe('# After loading Jovial\nJOVIAL_DEV_ENV_DETECT_FUNCS=()')
+  expect(config()).toContain('\nJOVIAL_DEV_ENV_DETECT_FUNCS=()\n')
   state.reset(runtime)
   expect(config()).toBe(generateConfig({}))
 })

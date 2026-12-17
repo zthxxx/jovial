@@ -45,6 +45,7 @@ The browser must support WebAssembly JSPI. The page checks support before downlo
 | `src/customization/history.ts` | In-memory undo and redo, including grouped typing and color edits |
 | `src/customization/share.ts` | Versioned, compressed URL fragments for validated prompt settings |
 | `src/customization/import.ts` | Local parsing of supported literal assignments and skipped-line diagnostics |
+| `src/customization/export.ts` | Marked .zshrc blocks, placement instructions and the Markdown request for an agent |
 | `src/customization/preview.ts` | Isolated preview shells in the existing Linux guest |
 | `scripts/pack.ts` | Content-addressed disk chunks and boot bundles |
 | `src/shell-ready.ts` | First-prompt handshake with the guest shell |
@@ -66,7 +67,9 @@ Run `bun test site/src` from the repository root with Zsh installed. When changi
 
 The customizer starts a separate interactive shell when the preview comes into view. Changing settings starts a fresh preview using a temporary `ZDOTDIR` and leaves the four project tabs alone. The previous prompt stays visible until the new one is painted. The preview loads the theme directly from the image’s Zinit checkout.
 
-**Import .zshrc** accepts literal assignments for the editor’s settings, including quoted strings, optional `export`, and lists in parentheses. Only validated values reach the generator. The last valid assignment wins. Prompt order and priority share visibility, so only parts enabled in both lists remain visible when both are supplied. Default values are omitted on export. A here-document or unfinished quote stops parsing to avoid interpreting its contents as settings.
+**Import .zshrc** reads a pasted snippet or a local file. If it finds Jovial markers, it parses only complete blocks, including those on opposite sides of the theme loader. Without markers it checks the entire input for supported assignments. Keep the marker strings in `export.ts` stable so existing files remain readable.
+
+The parser accepts literal assignments, including quoted strings, optional `export`, and lists in parentheses. Only validated values reach the generator. The last valid assignment wins. Prompt order and priority share visibility, so only parts enabled in both lists remain visible when both are supplied. Default values are omitted on export. A here-document or unfinished quote stops parsing the current block to avoid interpreting its contents as settings.
 
 **Share** copies a URL with the settings in `#customization/1.…`. The encoder uses a preset as a starting point when that reduces the payload. It compresses the remaining assignments with Deflate and encodes the result as Base64url. Shared URLs contain no terminal input, history or files. Custom names and other text in the settings are visible to recipients.
 

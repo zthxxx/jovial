@@ -206,9 +206,9 @@ Use your plugin manager’s update command for Zinit or Antigen. For Oh My Zsh o
 
 Use **Ctrl/⌘ + Z** to undo an edit and **Ctrl/⌘ + Shift + Z** to redo it. History lasts until you reload. Anyone with a shared link can read the settings it contains.
 
-To edit an existing setup, choose **Import .zshrc** and paste your Jovial settings. Review the normalized code and skipped lines, then choose **Apply settings**. The editor reads supported assignments locally. It replaces the current preview settings and leaves your files untouched.
+To edit an existing setup, choose **Import .zshrc** and paste your settings or select your local `.zshrc` file. The editor reads it in your browser without uploading or running it. Review the normalized code and skipped lines, then choose **Apply settings** to update the preview.
 
-In your `.zshrc`, set `JOVIAL_THEME_MODE` before loading Jovial and place the other overrides after the theme loads.
+In the **.zshrc** tab, **Copy code** gives you marked blocks with placement instructions. Put `JOVIAL_THEME_MODE` before loading Jovial and the other overrides after it. Keep the begin and end comments so the editor can find your settings next time. **Copy for Agent** includes a request to apply and verify the settings for you.
 
 These variables are designed for customization:
 - [`JOVIAL_THEME_MODE` / `JOVIAL_THEME_DETECT_TIMEOUT`](#automatic-light--dark-detection)

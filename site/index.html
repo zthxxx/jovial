@@ -260,7 +260,10 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
                   <button id="try-git" type="button">Try Git</button>
                   <div class="select-field"><select id="preview-path" aria-label="Preview directory"></select></div>
                 </div>
-                <button type="button" data-copy="config-code" hidden>Copy code</button>
+                <div class="config-actions" hidden>
+                  <button type="button" data-copy="config-code">Copy code</button>
+                  <button type="button" data-copy="config-code" data-agent>Copy for Agent</button>
+                </div>
               </div>
               <div id="custom-terminal">
                 <div id="custom-panels"></div>
@@ -283,7 +286,13 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
         </dialog>
         <dialog id="import-dialog" aria-labelledby="import-title">
           <h3 id="import-title">Import .zshrc</h3>
-          <p>Paste your Jovial settings. Only supported assignments are read. Your text stays in this browser and never runs as a script.</p>
+          <p>Paste your settings or choose a .zshrc file. Your browser reads supported Jovial assignments locally without uploading or running the file.</p>
+          <div class="import-file">
+            <input type="file" id="zshrc-file" hidden>
+            <button id="choose-zshrc" type="button">Choose file</button>
+            <span id="file-name"></span>
+            <button id="remove-zshrc" type="button" hidden>Remove</button>
+          </div>
           <textarea aria-label="Jovial settings" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autofocus placeholder="JOVIAL_SYMBOL[arrow]='❯'&#10;JOVIAL_PROMPT_ORDER=( user path git-info )"></textarea>
           <div id="import-summary" role="status"></div>
           <details id="skipped-lines" hidden><summary>Skipped lines</summary><ul></ul></details>

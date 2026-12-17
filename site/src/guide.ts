@@ -3,6 +3,7 @@ import { enableCopy, highlight } from './customization/snippets.ts'
 import { setupOptions } from './customization/controls.ts'
 import { setupPreview } from './customization/preview.ts'
 import { generateConfig } from './customization/options.ts'
+import { agentRequest } from './customization/export.ts'
 
 function tabs(list: HTMLElement, onSelect?: (id: string) => void) {
   const buttons = [...list.querySelectorAll('button')]
@@ -40,10 +41,10 @@ function tabs(list: HTMLElement, onSelect?: (id: string) => void) {
 export function setupGuide(restart: () => void) {
   const preview = setupPreview(restart)
   const code = document.getElementById('config-code')!
-  const copyCode = document.querySelector<HTMLButtonElement>('[data-copy="config-code"]')!
+  const actions = document.querySelector<HTMLElement>('.config-actions')!
   const path = document.querySelector<HTMLElement>('.preview-location')!
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    enableCopy(button, document.getElementById(button.dataset.copy!)!)
+    enableCopy(button, document.getElementById(button.dataset.copy!)!, button.hasAttribute('data-agent') ? agentRequest : undefined)
   }
   for (const snippet of document.querySelectorAll<HTMLElement>('.instructions pre code')) {
     const copy = document.createElement('button')
@@ -67,7 +68,7 @@ export function setupGuide(restart: () => void) {
   tabs(sections)
   tabs(document.getElementById('output-tabs')!, id => {
     path.hidden = id !== 'custom-terminal'
-    copyCode.hidden = !path.hidden
+    actions.hidden = !path.hidden
   })
   return preview
 }

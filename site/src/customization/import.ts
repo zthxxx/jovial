@@ -1,4 +1,5 @@
 import { groups, validateOption } from './options.ts'
+import { configEnd, configStart } from './export.ts'
 
 export interface ConfigImport {
   values: Record<string, string>
@@ -69,13 +70,11 @@ function spansLines(line: string) {
   return /['"`]|<<|\\$/.test(rest)
 }
 
-export function parseConfig(text: string): ConfigImport {
-  const result: ConfigImport = { values: {}, recognized: 0, skipped: [] }
-  const lines = text.split(/\r?\n/)
+function parseLines(lines: string[], offset: number, result: ConfigImport) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!.trimStart()
     if (!line || line.startsWith('#')) continue
-    const number = i + 1
+    const number = offset + i + 1
     const match = assignment.exec(line)
     const option = match && options.get(match[1]!)
     if (spansLines(line)) {
@@ -102,9 +101,7 @@ export function parseConfig(text: string): ConfigImport {
         ? 'Expected a list in parentheses.' : 'Expected a single literal value.' })
       continue
     }
-    const error = option.kind !== 'list' && value.length > 128
-      ? 'Use a value of 128 characters or fewer.'
-      : validateOption(option, value)
+    const error = validateOption(option, value)
     if (error) {
       result.skipped.push({ line: number, reason: error })
       continue
@@ -112,5 +109,30 @@ export function parseConfig(text: string): ConfigImport {
     result.values[option.key] = value
     result.recognized++
   }
+}
+
+export function parseConfig(text: string): ConfigImport {
+  const result: ConfigImport = { values: {}, recognized: 0, skipped: [] }
+  const lines = text.split(/\r?\n/)
+  let marked = false
+  let start: number | undefined
+  // A complete .zshrc may contain separate blocks on either side of the loader.
+  // Slice each one so even an unfinished list cannot consume the next block.
+  for (const [i, raw] of lines.entries()) {
+    const line = raw.trim()
+    if (line !== configStart && line !== configEnd) continue
+    marked = true
+    if (line === configStart) {
+      if (start !== undefined) result.skipped.push({ line: start + 1, reason: 'Missing Jovial end marker.' })
+      start = i
+    } else if (start === undefined) {
+      result.skipped.push({ line: i + 1, reason: 'Missing Jovial begin marker.' })
+    } else {
+      parseLines(lines.slice(start + 1, i), start + 1, result)
+      start = undefined
+    }
+  }
+  if (start !== undefined) result.skipped.push({ line: start + 1, reason: 'Missing Jovial end marker.' })
+  if (!marked) parseLines(lines, 0, result)
   return result
 }

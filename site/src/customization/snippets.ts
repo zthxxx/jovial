@@ -35,16 +35,34 @@ export function highlight(code: HTMLElement, text: string) {
   code.replaceChildren(fragment)
 }
 
-export function enableCopy(button: HTMLButtonElement, content: HTMLElement) {
+function manualCopy(text: string) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'manual-copy'
+  dialog.innerHTML = `<form method="dialog">
+    <label>Copy the selected text for your agent<textarea readonly rows="10"></textarea></label>
+    <button>Close</button>
+  </form>`
+  const field = dialog.querySelector('textarea')!
+  field.value = text
+  dialog.onclose = () => dialog.remove()
+  document.body.append(dialog)
+  dialog.showModal()
+  field.select()
+}
+
+export function enableCopy(button: HTMLButtonElement, content: HTMLElement, format?: (text: string) => string) {
   const caption = button.textContent
   let timer: ReturnType<typeof setTimeout>
   button.setAttribute('aria-live', 'polite')
   button.onclick = async () => {
+    const source = content.textContent ?? ''
+    const text = format ? format(source) : source
     try {
-      await navigator.clipboard.writeText(content.textContent ?? '')
+      await navigator.clipboard.writeText(text)
       button.textContent = 'Copied'
     } catch {
-      window.getSelection()?.selectAllChildren(content)
+      if (format) manualCopy(text)
+      else window.getSelection()?.selectAllChildren(content)
       button.textContent = 'Copy manually'
     }
     clearTimeout(timer)

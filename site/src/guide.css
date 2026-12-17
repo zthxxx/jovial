@@ -89,6 +89,8 @@
   background: var(--terminal-bg);
 }
 .custom-output .snippet-head { padding-right: 14px; background: var(--terminal-bar); min-height: 50px; }
+.config-actions { display: flex; gap: 8px; }
+.config-actions [data-agent] { color: var(--page-accent); }
 #output-tabs button { height: 50px; padding: 0 20px; font: 600 13px var(--mono); }
 #output-tabs button[aria-selected=false]:hover { color: var(--terminal-fg); background: var(--terminal-hover); }
 #output-tabs button:focus-visible { outline-offset: -4px; }
@@ -136,6 +138,12 @@
 #custom-state { position: absolute; inset: auto 16px 12px; color: var(--terminal-fg); background: var(--terminal-bg); font: 13px/1.5 var(--mono); pointer-events: none; }
 #retry-preview { position: absolute; right: 12px; top: 12px; }
 #config-panel { padding: 16px 20px; overflow: auto; }
+.custom-output #config-panel { height: clamp(200px, 32dvh, 320px); }
+@media (max-width: 460px) {
+  .custom-output .snippet-head:has(.config-actions:not([hidden])) { flex-wrap: wrap; padding-right: 0; }
+  .config-actions { width: 100%; padding: 4px 10px 10px; }
+  .config-actions button { flex: 1; min-height: 38px; }
+}
 @media (max-width: 960px) {
   .install { grid-template-columns: 1fr; gap: 24px; }
   .install-intro { padding-right: 32%; }

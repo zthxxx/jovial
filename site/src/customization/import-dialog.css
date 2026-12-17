@@ -1,4 +1,4 @@
-#import-dialog {
+#import-dialog, .manual-copy {
   width: min(640px, 94vw);
   padding: clamp(16px, 3vw, 26px);
   border: 1px solid color-mix(in srgb, var(--page-muted) 28%, transparent);
@@ -10,12 +10,12 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-#import-dialog::backdrop { background: #020612a8; backdrop-filter: blur(5px); }
+#import-dialog::backdrop, .manual-copy::backdrop { background: #020612a8; backdrop-filter: blur(5px); }
 #import-dialog h3 { font-size: 23px; letter-spacing: -.035em; margin: 0; }
 #import-dialog p, #skipped-lines, #import-summary { font-size: 14px; line-height: 1.45; }
 #import-dialog p { color: var(--page-muted); margin: 10px 0 16px; }
 #import-summary:not(:empty) { margin-top: 12px; color: var(--page-accent); }
-#import-dialog :is(pre,textarea) {
+#import-dialog :is(pre,textarea), .manual-copy textarea {
   display: block;
   width: 100%;
   color: var(--page-text);
@@ -41,6 +41,10 @@
 #import-dialog #normalized pre { max-height: 30dvh; resize: none; }
 #normalized code { font: inherit; }
 .import-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.import-file { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: 13px; }
+.import-file button, .manual-copy button { padding: 7px 10px; border-radius: 5px; background: var(--page-bg); color: var(--page-accent); white-space: nowrap; }
+#file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manual-copy textarea { margin: 14px 0; max-height: 60dvh; }
 .import-actions button { padding: 10px 14px; font-size: 14px; font-weight: 600; border-radius: 6px; }
 #apply-import { background: var(--page-accent); color: var(--page-bg); }
 #apply-import:hover:not(:disabled) { background: var(--page-text); }
