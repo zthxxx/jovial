@@ -727,11 +727,10 @@ expand the prompt again once the results are ready.
 | 100,000 tracked files | New prompt | **1.50 ms** | 1.75 ms |
 | 100,000 tracked files | Redraw | **0.15 ms** | 0.18 ms |
 
-We tested [Jovial at 1fc6b00](https://github.com/zthxxx/jovial/tree/1fc6b00)
-on an Apple M5 Pro running macOS and Zsh 5.9 at 120 columns. The Git
-repository had one unstaged change. Each row covers 100 samples after one
-warm-up. The timer excludes shell startup, the wait for background checks
-and terminal painting.
+We ran the benchmark on an Apple M5 Pro with macOS, Zsh 5.9 and a 120-column
+terminal. The Git repository had one unstaged change. Each row covers 100
+samples after one warm-up. The timer excludes shell startup, the wait for
+background checks and terminal painting.
 
 Run `zsh -f /path/to/jovial/dev/benchmark.zsh` in your own project or
 `task bench` in the Jovial checkout. The [benchmark](./dev/benchmark.zsh)
