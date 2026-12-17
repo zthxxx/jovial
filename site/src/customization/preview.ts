@@ -32,6 +32,7 @@ export function setupPreview(restart: () => void) {
   const retry = document.querySelector<HTMLButtonElement>('#retry-preview')!
   const path = document.querySelector<HTMLSelectElement>('#preview-path')!
   for (const preset of defaultPresets) path.add(new Option(preset.label, preset.key))
+  path.value = 'git'
   const compact = matchMedia('(max-width: 540px)')
   function updateLabels() {
     defaultPresets.forEach((preset, index) => {
@@ -103,8 +104,12 @@ export function setupPreview(restart: () => void) {
 
   retry.onclick = () => failedBoot ? restart() : schedule()
   const tryGit = document.getElementById('try-git')!
-  path.onchange = () => {
+  function updateShortcut() {
     tryGit.textContent = path.value === 'project' ? 'Try Git' : 'Back to Project'
+  }
+  updateShortcut()
+  path.onchange = () => {
+    updateShortcut()
     schedule()
   }
   tryGit.onclick = () => {
