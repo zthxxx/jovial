@@ -15,12 +15,14 @@ const examples: Record<string, string> = {
   venv: '.venv', 'exec-elapsed': '5s', 'exit-code': '1', 'current-time': 'current-time.dynamic',
 }
 
-const palette = /\$\{(?:JOVIAL_PALETTE\[[\w.-]+\]|sgr_reset)\}/g
+const palette = /%k|\$\{(?:JOVIAL_PALETTE\[[\w.-]+\]|sgr_reset)\}/g
 
 // A suffix such as "] as" can switch colors between words. Keep each token
 // attached to the matching text on either side as the middle is edited.
 export function withText(template: string, text: string) {
-  if (!text) return ''
+  // Zsh tracks %K separately from the raw SGR reset. Keep %k even if the
+  // separator is removed, or the badge background can follow the cursor.
+  if (!text) return template.includes('%k') ? '%k' : ''
   const plain = template.replace(palette, '')
   let result = ''
   let offset = 0
@@ -92,14 +94,15 @@ export function formatPanel(options: readonly Option[], change: Change, initial:
     reset.setAttribute('aria-label', reset.title)
     const current = values.get(option)!
     const value = raw || choices ? current : current.replace(palette, '')
-    reset.hidden = current === option.initial
+    const resetValue = !raw && !choices && templates.get(option)!.includes('%k') ? '%k' + option.initial : option.initial
+    reset.hidden = current === resetValue
     input.value = value
     input.placeholder = 'None'
     const commit = (next: string) => {
       const message = validateOption(option, next)
       error.textContent = message ?? ''
       input.setAttribute('aria-invalid', String(!!message))
-      reset.hidden = !message && next === option.initial
+      reset.hidden = !message && next === resetValue
       if (message) return
       values.set(option, next)
       if (raw) templates.set(option, next)
@@ -137,8 +140,8 @@ export function formatPanel(options: readonly Option[], change: Change, initial:
       controls.prepend(display)
     }
     reset.onclick = () => {
-      templates.set(option, option.initial)
-      commit(option.initial)
+      templates.set(option, resetValue)
+      commit(resetValue)
       const fresh = field(option, choices)
       wrap.replaceWith(fresh)
       fresh.querySelector<HTMLElement>('select, input')!.focus({ preventScroll: true })

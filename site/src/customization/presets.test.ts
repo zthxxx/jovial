@@ -19,6 +19,27 @@ test('each preset exports only overrides and reopens as the same editable settin
 
 const theme = fileURLToPath(new URL('../../../jovial.zsh-theme', import.meta.url))
 
+test('Cyberpunk confines the yellow background to the username in both palettes', async () => {
+  const cyberpunk = presets[3]!
+  expect(cyberpunk.name).toBe('Cyberpunk')
+  const { after } = previewConfig(cyberpunk.values)
+  for (const mode of ['dark', 'light']) {
+    const script = `
+      JOVIAL_THEME_MODE=${mode}
+      source "$1" || exit 1
+      ${after}
+      JOVIAL_AFFIXES[username]=runner
+      @jov.apply-theme-mode
+      @jov.init-affix
+      @jov.set-user-name
+      print -r -- "\${jovial_parts[user]}"
+    `
+    const result = await $`zsh -f -c ${script} zsh ${theme}`.quiet()
+    expect(result.text()).toStartWith('%B%K{226}%F{232} ')
+    expect(result.text()).toEndWith('runner %k \n')
+  }
+})
+
 test('Iris keeps one chevron in every directory and uses the standard Git marks', async () => {
   const iris = presets.find(item => item.id === 'iris')!
   const { after } = previewConfig(iris.values)

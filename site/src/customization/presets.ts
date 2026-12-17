@@ -13,6 +13,7 @@ interface Palette {
   path: Pair
   host: Pair
   user: Pair
+  userBadge?: number
   git: Pair
   typing: Pair
   normal: Pair
@@ -25,14 +26,14 @@ interface Palette {
 
 function paint(colors: Palette) {
   const values: Record<string, string> = {}
-  function color(key: string, [dark, light]: Pair, bold = false) {
-    const weight = bold ? '%B' : ''
-    values['JOVIAL_PALETTE_DARK[' + key + ']'] = weight + '%F{' + dark + '}'
-    values['JOVIAL_PALETTE_LIGHT[' + key + ']'] = weight + '%F{' + light + '}'
+  function color(key: string, [dark, light]: Pair, bold = false, background?: number) {
+    const style = (bold ? '%B' : '') + (background === undefined ? '' : '%K{' + background + '}')
+    values['JOVIAL_PALETTE_DARK[' + key + ']'] = style + '%F{' + dark + '}'
+    values['JOVIAL_PALETTE_LIGHT[' + key + ']'] = style + '%F{' + light + '}'
   }
   color('path', colors.path, true)
   color('host', colors.host)
-  color('user', colors.user)
+  color('user', colors.user, colors.userBadge !== undefined, colors.userBadge)
   color('root', colors.error, true)
   color('git', colors.git)
   color('success', colors.success)
@@ -95,23 +96,29 @@ export const presets: readonly Preset[] = [
     'JOVIAL_SYMBOL[git.clean]': '◇',
     'JOVIAL_SYMBOL[git.dirty]': '◆',
   }),
-  preset('ember', 'Ember', 'Amber and coral with a bold chevron and a classic user@host address.', {
-    path: [215, 94], host: [217, 95], user: [209, 124], git: [222, 58], typing: [208, 124],
-    normal: [180, 95], muted: [249, 241], success: [150, 22], error: [210, 160],
-    runtime: [223, 94], elapsed: [221, 94],
+  preset('cyberpunk', 'Cyberpunk', 'A neon yellow nameplate, electric cyan paths and a red double chevron.', {
+    path: [51, 23], host: [87, 23], user: [232, 232], userBadge: 226, git: [253, 238], typing: [203, 124],
+    normal: [250, 240], muted: [203, 124], success: [48, 22], error: [203, 124],
+    runtime: [222, 94], elapsed: [226, 94],
   }, {
-    JOVIAL_PROMPT_ORDER: 'user host path git-info dev-env',
-    'JOVIAL_AFFIXES[host.prefix]': '${JOVIAL_PALETTE[conj.]}@',
-    'JOVIAL_AFFIXES[host.suffix]': '',
-    'JOVIAL_AFFIXES[user.suffix]': '',
-    'JOVIAL_AFFIXES[git-info.prefix]': ' ${JOVIAL_PALETTE[normal]}[',
-    'JOVIAL_AFFIXES[git-info.suffix]': '${JOVIAL_PALETTE[normal]}]',
-    'JOVIAL_SYMBOL[corner.top]': '┏━',
-    'JOVIAL_SYMBOL[corner.bottom]': '┗━',
+    JOVIAL_PROMPT_ORDER: 'user path git-info dev-env',
+    JOVIAL_PROMPT_PRIORITY: 'path git-info user dev-env',
+    'JOVIAL_AFFIXES[user.prefix]': '${JOVIAL_PALETTE[user]} ',
+    'JOVIAL_AFFIXES[user.suffix]': ' %k ',
+    'JOVIAL_AFFIXES[path.prefix]': '',
+    'JOVIAL_AFFIXES[git-info.prefix]': ' ${JOVIAL_PALETTE[conj.]}// ',
+    'JOVIAL_AFFIXES[git-info.suffix]': ' ',
+    'JOVIAL_AFFIXES[current-time.dynamic]': '%H:%M',
+    'JOVIAL_PALETTE_DARK[root]': '%B%K{226}%F{88}',
+    'JOVIAL_PALETTE_LIGHT[root]': '%B%K{226}%F{88}',
+    'JOVIAL_PALETTE_DARK[time]': '%F{248}',
+    'JOVIAL_PALETTE_LIGHT[time]': '%F{241}',
+    'JOVIAL_SYMBOL[corner.top]': '',
+    'JOVIAL_SYMBOL[corner.bottom]': '',
     'JOVIAL_SYMBOL[arrow]': '❯❯',
     'JOVIAL_SYMBOL[arrow.git-clean]': '❯❯',
     'JOVIAL_SYMBOL[arrow.git-dirty]': '❯❯',
-    'JOVIAL_SYMBOL[git.clean]': '●',
+    'JOVIAL_SYMBOL[git.clean]': '✓',
     'JOVIAL_SYMBOL[git.dirty]': '!',
   }),
   preset('iris', 'Iris', 'Warm sand and espresso, with a single chevron and no connecting lines.', {
@@ -134,6 +141,27 @@ export const presets: readonly Preset[] = [
     'JOVIAL_SYMBOL[arrow.git-dirty]': '❯',
   }),
 ]
+
+// Dictionary entry 3 belongs to existing Ember links.
+export const legacyEmber = overrides({
+  path: [215, 94], host: [217, 95], user: [209, 124], git: [222, 58], typing: [208, 124],
+  normal: [180, 95], muted: [249, 241], success: [150, 22], error: [210, 160],
+  runtime: [223, 94], elapsed: [221, 94],
+}, {
+  JOVIAL_PROMPT_ORDER: 'user host path git-info dev-env',
+  'JOVIAL_AFFIXES[host.prefix]': '${JOVIAL_PALETTE[conj.]}@',
+  'JOVIAL_AFFIXES[host.suffix]': '',
+  'JOVIAL_AFFIXES[user.suffix]': '',
+  'JOVIAL_AFFIXES[git-info.prefix]': ' ${JOVIAL_PALETTE[normal]}[',
+  'JOVIAL_AFFIXES[git-info.suffix]': '${JOVIAL_PALETTE[normal]}]',
+  'JOVIAL_SYMBOL[corner.top]': '┏━',
+  'JOVIAL_SYMBOL[corner.bottom]': '┗━',
+  'JOVIAL_SYMBOL[arrow]': '❯❯',
+  'JOVIAL_SYMBOL[arrow.git-clean]': '❯❯',
+  'JOVIAL_SYMBOL[arrow.git-dirty]': '❯❯',
+  'JOVIAL_SYMBOL[git.clean]': '●',
+  'JOVIAL_SYMBOL[git.dirty]': '!',
+})
 
 // Shared links using dictionary entry 4 must still reproduce the original Iris.
 export const legacyIris = overrides({

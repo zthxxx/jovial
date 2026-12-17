@@ -16,34 +16,47 @@ export function matchingPreset(values: Values) {
 function sample(preset: Preset, scheme: ColorScheme) {
   const settings = { ...defaults, ...preset.values }
   const palette = ansiColors(scheme)
-  const color = (key: string) => foregroundColor(settings['JOVIAL_PALETTE_' + scheme.toUpperCase() + '[' + key + ']']!, palette).color!
+  const style = (key: string) => settings['JOVIAL_PALETTE_' + scheme.toUpperCase() + '[' + key + ']']!
+  const color = (key: string) => foregroundColor(style(key), palette).color!
+  const background = (key: string) => palette[Number(/%K\{(\d+)\}/.exec(style(key))?.[1])]
   const symbol = (key: string) => settings['JOVIAL_SYMBOL[' + key + ']']!
   const sample = document.createElement('span')
   sample.className = 'style-sample'
   sample.setAttribute('aria-hidden', 'true')
   const token = (key: string, text: string) => {
+    if (!text) return
     const item = document.createElement('span')
     item.style.color = color(key)
+    item.style.backgroundColor = background(key) ?? ''
     item.textContent = text
     sample.append(item)
   }
-  const affix = (key: string) => settings['JOVIAL_AFFIXES[' + key + ']']!.replace(/\$\{[^}]+\}/g, '')
+  function affix(key: string, ink: string) {
+    const text = settings['JOVIAL_AFFIXES[' + key + ']']!
+    let start = 0
+    for (const match of text.matchAll(/%k|\$\{(?:JOVIAL_PALETTE\[([\w.-]+)\]|sgr_reset)\}/g)) {
+      token(ink, text.slice(start, match.index))
+      ink = match[1] ?? 'normal'
+      start = match.index + match[0].length
+    }
+    token(ink, text.slice(start))
+  }
   const parts: Record<string, string> = { path: '~/app', user: 'me', host: 'dev' }
   token('normal', symbol('corner.top'))
   for (const key of settings.JOVIAL_PROMPT_ORDER!.split(' ')) {
     if (!parts[key]) continue
-    token('conj.', affix(key + '.prefix'))
+    affix(key + '.prefix', 'normal')
     token(key, parts[key]!)
-    token('conj.', affix(key + '.suffix'))
+    affix(key + '.suffix', key)
   }
   token('normal', '\n' + symbol('corner.bottom'))
   token('typing', symbol('arrow'))
   token('success', ' ls')
   const colors = document.createElement('span')
   colors.className = 'style-swatches'
-  for (const key of ['path', 'typing', 'git', 'dev-env.node']) {
+  for (const swatch of [color('path'), color('typing'), color('git'), background('user') ?? color('dev-env.node')]) {
     const dot = document.createElement('i')
-    dot.style.background = color(key)
+    dot.style.background = swatch
     colors.append(dot)
   }
   return { sample, colors }
