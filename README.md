@@ -21,8 +21,8 @@
 </p>
 
 
-Jovial is a two-line Zsh theme. Your path, Git status and tool versions stay
-on the first line, so you always start typing in the same spot on the second.
+Jovial is designed for users who want a straightforward ZSH experience without unnecessary complexity. Whether you're new to ZSH or an experienced user, Jovial offers an intuitive interface with helpful features that enhance your command-line workflow.
+
 In our [100,000-file Git benchmark](#benchmark), Jovial prepared the next
 prompt in **1.50 ms** while Git checked the working tree in the background.
 
