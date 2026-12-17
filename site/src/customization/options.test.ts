@@ -82,10 +82,28 @@ test('the copied overrides and preview use the same ordering and preserve litera
   `)).toEqual(["light  %B%F{50}as  you're →", '%F{65} %F{65}', '0 user path', 'path user'])
 })
 
+test('templates accept adjacent references and literal dollar signs', () => {
+  const option = options.find(option => option.key === 'JOVIAL_AFFIXES[host.prefix]')!
+  const value = '$ ${JOVIAL_PALETTE[conj.]}${(%):-%n}@${(%):-%m}${sgr_reset}$'
+  expect(validateOption(option, value)).toBeUndefined()
+  expect(previewConfig({ [option.key]: value }).after).toBe(`${option.key}='${value}'`)
+})
+
+test('the share limit includes palette references hidden by the text editor', () => {
+  const option = options.find(option => option.key === 'JOVIAL_AFFIXES[host.prefix]')!
+  const value = '${JOVIAL_PALETTE[normal]}'.padEnd(128, 'x')
+  expect(validateOption(option, value)).toBeUndefined()
+  expect(validateOption(option, value + 'x')).toBeTruthy()
+})
+
 test('configuration cannot introduce extra statements or execute arbitrary expansions', () => {
   const invalid: [string, string][] = [
     ['JOVIAL_AFFIXES[host.prefix]', '$(date)'],
     ['JOVIAL_AFFIXES[user.suffix]', '${JOVIAL_PALETTE[$(date)]}'],
+    ['JOVIAL_AFFIXES[user.suffix]', '${JOVIAL_PALETTE[unknown]}'],
+    ['JOVIAL_AFFIXES[host.prefix]', '${sgr_${JOVIAL_PALETTE[normal]}reset}'],
+    ['JOVIAL_AFFIXES[user.prefix]', '$${sgr_reset}'],
+    ['JOVIAL_PALETTE[normal]', '%B<%jov:host%>'],
     ['JOVIAL_AFFIXES[username]', '"; date; "'],
     ['JOVIAL_AFFIXES[user.prefix]', '`date`'],
     ['JOVIAL_SYMBOL[arrow]', 'x\nfoo'],

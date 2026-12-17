@@ -127,9 +127,13 @@ export const groups: readonly OptionGroup[] = [
   palette('shared', 'Shared colors'),
 ]
 
-const paletteKeys = new Set(colors.map(([key]) => key))
+const references = [
+  '${(%):-%m}', '${(%):-%n}', '${sgr_reset}',
+  ...colors.map(([key]) => '${JOVIAL_PALETTE[' + key + ']}'),
+]
 
 export function validateOption(option: Option, value: string): string | undefined {
+  if (value.length > 128) return 'Use a value of 128 characters or fewer.'
   if (/[\p{Cc}\p{Cs}]/u.test(value)) return 'Enter one line without control characters.'
   if (option.kind === 'list' || option.kind === 'select') {
     const items = option.kind === 'list' ? (value ? value.split(' ') : []) : [value]
@@ -139,13 +143,16 @@ export function validateOption(option: Option, value: string): string | undefine
     return
   }
 
-  // jovial.zsh-theme's @jov.init-affix evaluates these templates inside double
-  // quotes. Quoting the assignment alone cannot prevent a second expansion.
-  const literal = value
-    .replace(/\$\{JOVIAL_PALETTE\[([\w.-]+)\]\}/g, (token, key: string) => paletteKeys.has(key) ? '' : token)
-    .replace(/\$\{\(%\):-%[mn]\}|\$\{sgr_reset\}/g, '')
-    .replace(/\$(?=\s|$)/g, '')
-  if (/[$"`\\]/.test(literal)) return 'Use plain text, a prompt escape, or a Jovial palette reference.'
+  // @jov.detokenize-palette in jovial.zsh-theme can reprocess markers in replacement text.
+  if (value.includes('<%jov:')) return 'The <%jov: prefix is reserved for Jovial.'
+
+  // @jov.init-affix evaluates the original template in double quotes. Removing
+  // references before checking the rest could join fragments into a valid one.
+  const error = 'Use plain text, a prompt escape, or a Jovial palette reference.'
+  if (/["`\\]/.test(value)) return error
+  for (const { index } of value.matchAll(/\$(?!\s|$)/g)) {
+    if (!references.some(reference => value.startsWith(reference, index))) return error
+  }
 }
 
 function assignment(option: Option, value: string) {
