@@ -41,7 +41,7 @@ export function setupGuide(restart: () => void) {
   const preview = setupPreview(restart)
   const code = document.getElementById('config-code')!
   const copyCode = document.querySelector<HTMLButtonElement>('[data-copy="config-code"]')!
-  const path = document.querySelector<HTMLElement>('.custom-output .select-field')!
+  const path = document.querySelector<HTMLElement>('.preview-location')!
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
     enableCopy(button, document.getElementById(button.dataset.copy!)!)
   }

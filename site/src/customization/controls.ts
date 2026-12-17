@@ -6,7 +6,12 @@ import { symbolsPanel } from './symbols.ts'
 import { getColorScheme } from '../theme.ts'
 import { setupImport } from './import-dialog.ts'
 import { setupFilter } from './filter.ts'
+import { EditHistory } from './history.ts'
+import { setupPresets, matchingPreset } from './preset-strip.ts'
+import { setupLinks } from './links.ts'
+import type { Preset } from './presets.ts'
 import './controls.css'
+import './preset-strip.css'
 
 const group = (id: string) => groups.find(entry => entry.id === id)!
 const prompt = group('prompt')
@@ -35,56 +40,148 @@ function layoutPanel(initial: Values, change: (edits: Map<Option, string>) => vo
 }
 
 export function setupOptions(update: (values: Values) => void) {
-  const reset = document.querySelector<HTMLButtonElement>('#reset-options')!
-  const count = document.getElementById('edit-count')!
-  const modes = document.querySelectorAll<HTMLButtonElement>('.mode-picker button')
-  const values: Record<string, string> = {}
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#option-groups button')]
+  const editor = document.getElementById('customization')!
+  const reset = editor.querySelector<HTMLButtonElement>('#reset-options')!
+  const count = editor.querySelector<HTMLElement>('#edit-count')!
+  const modes = editor.querySelectorAll<HTMLButtonElement>('.mode-picker button')
+  const tabs = [...editor.querySelectorAll<HTMLButtonElement>('#option-groups button')]
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')!)!)
   const clearFilter = setupFilter(tabs, panels)
-  const paletteMode = () => values[mode.key] === 'dark' ? 'dark' : values[mode.key] === 'light' ? 'light' : getColorScheme()
+  const history = new EditHistory()
+  const undo = editor.querySelector<HTMLButtonElement>('#undo')!
+  const redo = editor.querySelector<HTMLButtonElement>('#redo')!
+  const styles = setupPresets(selectPreset)
   let palette: ReturnType<typeof colorsPanel>
 
-  function change(edits: Map<Option, string>) {
-    for (const [option, value] of edits) {
-      if (value === option.initial) delete values[option.key]
-      else values[option.key] = value
-    }
+  function syncPalette() {
+    const choice = history.current[mode.key]
+    const scheme = choice === 'light' || choice === 'dark' ? choice : getColorScheme()
+    palette.setMode(scheme)
+    const preset = matchingPreset(history.current)
+    styles(preset, scheme)
+    return preset
+  }
+
+  function publish() {
+    const values = history.current
     const n = Object.keys(values).length
-    count.textContent = n ? n + (n === 1 ? ' change' : ' changes') : ''
+    const preset = syncPalette()
+    count.textContent = preset ? '' : 'Custom'
     reset.disabled = n === 0
+    undo.disabled = !history.canUndo
+    redo.disabled = !history.canRedo
     for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === (values[mode.key] ?? mode.initial)))
     for (const tab of tabs) {
       const id = tab.getAttribute('aria-controls')!.slice('options-'.length)
       const sections = id === 'colors' ? colors : [group(id)]
-      const changed = sections.some(section => section.options.some(option => option !== mode && option.key in values))
+      const changed = !preset && sections.some(section => section.options.some(option => option !== mode && option.key in values))
       tab.toggleAttribute('data-changed', changed)
     }
-    palette.setMode(paletteMode())
     update(values)
   }
 
-  const edit = (option: Option, value: string) => change(new Map([[option, value]]))
-  function initialize(initial: Values = {}) {
-    for (const key of Object.keys(values)) delete values[key]
-    for (const section of groups) {
-      for (const option of section.options) {
-        const value = initial[option.key]
-        if (value !== undefined && value !== option.initial) values[option.key] = value
-      }
+  function change(edits: Map<Option, string>) {
+    const next = { ...history.current }
+    for (const [option, value] of edits) {
+      if (value === option.initial) delete next[option.key]
+      else next[option.key] = value
     }
+    const focus = document.activeElement
+    const group = document.querySelector('.ansi-picker[open]') ??
+      (focus instanceof HTMLInputElement && focus.type === 'text' ? focus : undefined)
+    if (history.record(next, group)) publish()
+  }
+
+  const edit = (option: Option, value: string) => change(new Map([[option, value]]))
+
+  function render(restore = false) {
+    const initial = history.current
+    const focus = document.activeElement
+    const field = focus instanceof HTMLInputElement && focus.name
+    const scroll = panels.map(panel => panel.scrollTop)
+    const folders = Array.from(editor.querySelectorAll('details'), folder => folder.open)
+    const advanced = editor.querySelector<HTMLInputElement>('.format-toggle input')?.checked
+    const rawColors = editor.querySelector('.palette-editor.codes')
     palette = colorsPanel(colors, edit, initial)
     document.getElementById('options-prompt')!.replaceChildren(layoutPanel(initial, change))
     document.getElementById('options-symbols')!.replaceChildren(symbolsPanel(group('symbols').options, edit, initial))
     document.getElementById('options-affixes')!.replaceChildren(formatPanel(group('affixes').options, edit, initial))
     document.getElementById('options-colors')!.replaceChildren(palette.panel)
-    for (const panel of panels) panel.scrollTop = 0
-    clearFilter()
-    change(new Map())
+    if (restore) {
+      if (advanced) editor.querySelector<HTMLInputElement>('.format-toggle input')!.click()
+      if (rawColors) editor.querySelector<HTMLButtonElement>('.palette-source')!.click()
+      editor.querySelectorAll('details').forEach((folder, i) => { folder.open = folders[i] ?? true })
+    } else clearFilter()
+    panels.forEach((panel, i) => { panel.scrollTop = restore ? scroll[i]! : 0 })
+    publish()
+    if (restore && field) editor.querySelector<HTMLInputElement>('[name="' + CSS.escape(field) + '"]')?.focus({ preventScroll: true })
+    if ((document.activeElement === document.body && focus !== document.body) || document.activeElement?.matches(':disabled')) {
+      editor.focus({ preventScroll: true })
+    }
   }
+
+  function replace(values: Values) {
+    const entries = groups.flatMap(section => section.options)
+      .filter(option => values[option.key] !== undefined && values[option.key] !== option.initial)
+    const next = Object.fromEntries(entries.map(option => [option.key, values[option.key]!]))
+    history.record(next)
+    render()
+  }
+
+  function confirmSwitch(name: string, apply: () => void) {
+    if (matchingPreset(history.current) && !editor.querySelector('[aria-invalid=true]')) {
+      apply()
+      return
+    }
+    const dialog = document.querySelector<HTMLDialogElement>('#replace-settings')!
+    if (dialog.open) return
+    dialog.querySelector('p')!.textContent = 'Switching to ' + name + ' will replace your custom settings. You can undo this change.'
+    dialog.returnValue = ''
+    dialog.onclose = () => { if (dialog.returnValue === 'replace') apply() }
+    dialog.showModal()
+  }
+
+  function revealPreview() {
+    document.getElementById('custom-terminal-tab')!.click()
+    const terminal = document.getElementById('custom-terminal')!
+    const missing = terminal.getBoundingClientRect().top + 54 - innerHeight
+    if (missing > 0) window.scrollBy({ top: missing, behavior: 'smooth' })
+  }
+
+  function selectPreset(preset: Preset) {
+    confirmSwitch(preset.name, () => {
+      const choice = history.current[mode.key]
+      replace(choice ? { ...preset.values, [mode.key]: choice } : preset.values)
+      revealPreview()
+    })
+  }
+
+  const step = (direction: -1 | 1) => { if (history.step(direction)) render(true) }
+  undo.onclick = () => step(-1)
+  redo.onclick = () => step(1)
+  undo.title = 'Undo (Ctrl/⌘ Z)'
+  redo.title = 'Redo (Ctrl/⌘ Shift Z)'
+  editor.addEventListener('keydown', event => {
+    if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
+    if ((event.target as Element).closest('.xterm, .filter-settings')) return
+    event.preventDefault()
+    step(event.shiftKey ? 1 : -1)
+  })
+  editor.addEventListener('focusout', () => history.stopGrouping())
   for (const button of modes) button.onclick = () => edit(mode, button.dataset.mode!)
-  new MutationObserver(() => palette.setMode(paletteMode())).observe(document.documentElement, { attributeFilter: ['data-theme'] })
-  reset.onclick = () => initialize()
-  setupImport(initialize)
-  initialize()
+  new MutationObserver(syncPalette).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+  reset.onclick = () => replace({})
+  setupImport(replace)
+  render()
+  setupLinks(() => history.current, (values, first) => {
+    function applyShared() {
+      if (first) {
+        history.load(values)
+        render()
+      } else replace(values)
+      requestAnimationFrame(revealPreview)
+    }
+    if (first) applyShared()
+    else confirmSwitch('the shared prompt', applyShared)
+  })
 }

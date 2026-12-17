@@ -104,7 +104,15 @@ export function setupPreview(restart: () => void) {
   }
 
   retry.onclick = () => failedBoot ? restart() : schedule()
-  path.onchange = schedule
+  const tryGit = document.getElementById('try-git')!
+  path.onchange = () => {
+    tryGit.textContent = path.value === 'project' ? 'Try Git' : 'Back to Project'
+    schedule()
+  }
+  tryGit.onclick = () => {
+    path.value = path.value === 'project' ? 'git' : 'project'
+    path.dispatchEvent(new Event('change'))
+  }
   new IntersectionObserver(entries => {
     visible = entries.at(-1)!.isIntersecting
     if (visible) render()

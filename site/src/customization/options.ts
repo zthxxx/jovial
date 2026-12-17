@@ -39,7 +39,7 @@ const prompt: Option[] = [
     ],
   },
   { key: 'JOVIAL_PROMPT_ORDER', label: 'Display order', kind: 'list', initial: 'host user path dev-env git-info', choices: parts },
-  { key: 'JOVIAL_PROMPT_PRIORITY', label: 'Keep visible first', kind: 'list', initial: 'path git-info user host dev-env', choices: parts },
+  { key: 'JOVIAL_PROMPT_PRIORITY', label: 'Width priority', kind: 'list', initial: 'path git-info user host dev-env', choices: parts },
   {
     key: 'JOVIAL_DEV_ENV_DETECT_FUNCS', label: 'Detection order', kind: 'list',
     initial: detectors.map(item => item.value).join(' '), choices: detectors,

@@ -202,7 +202,9 @@ Use your plugin manager’s update command for Zinit or Antigen. For Oh My Zsh o
 > [!TIP]
 > **[Open the Jovial online editor →](https://jovial.zthxxx.me/#customization)**
 >
-> Try different colors, symbols, and layouts in a live Zsh terminal right in your browser. When you like what you see, copy the generated settings from the `.zshrc` tab.
+> Pick a preset, try its light and dark colors, and adjust the prompt in a live Zsh terminal. Copy the settings from the `.zshrc` tab or use **Share** to send someone an editable link.
+
+Use **Ctrl/⌘ + Z** to undo an edit and **Ctrl/⌘ + Shift + Z** to redo it. History lasts until you reload. Anyone with a shared link can read the settings it contains.
 
 To edit an existing setup, choose **Import .zshrc** and paste your Jovial settings. Review the normalized code and skipped lines, then choose **Apply settings**. The editor reads supported assignments locally. It replaces the current preview settings and leaves your files untouched.
 

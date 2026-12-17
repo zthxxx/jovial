@@ -92,7 +92,10 @@
 #output-tabs button { height: 50px; padding: 0 20px; font: 600 13px var(--mono); }
 #output-tabs button[aria-selected=false]:hover { color: var(--terminal-fg); background: var(--terminal-hover); }
 #output-tabs button:focus-visible { outline-offset: -4px; }
-.custom-output .select-field { max-width: 46%; }
+.preview-location { display: flex; align-items: center; gap: 14px; max-width: 46%; min-width: 0; }
+.preview-location .select-field { min-width: 0; }
+#try-git { font: 12px var(--mono); color: var(--page-accent); padding: 7px; border-radius: 5px; white-space: nowrap; }
+@media (max-width: 760px) { #try-git { display: none; } }
 .select-field {
   position: relative;
   color: var(--page-muted);

@@ -180,9 +180,25 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
             <p class="after-install">Open a new Zsh session to load Jovial. <a href="#customization">Customize your prompt ↓</a></p>
           </div>
         </section>
-        <section id="customization" aria-labelledby="custom-title">
+        <section id="customization" tabindex="-1" aria-labelledby="custom-title">
           <h2 id="custom-title">Customization<span>.</span></h2>
-          <p>Shape your prompt in the live terminal. Copy the settings you like from <strong>.zshrc</strong>.</p>
+          <p>Start with a preset, then make it yours. Share a link or copy your settings from <strong>.zshrc</strong>.</p>
+          <div class="style-bar">
+            <h3>Presets</h3>
+            <span>Each style includes light and dark colors.</span>
+            <button type="button" id="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h12a6 6 0 0 1 0 12h-4"/></svg>
+            </button>
+            <button type="button" id="redo" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5m5-5H9a6 6 0 0 0 0 12h4"/></svg>
+            </button>
+            <button type="button" id="share-options" title="Copy a link to your current settings">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+              <span>Share</span>
+            </button>
+          </div>
+          <div id="share-notice" role="status" hidden></div>
+          <div id="preset-strip" role="group" aria-label="Prompt presets"></div>
           <div class="prompt-editor">
             <div class="editor-bar">
               <div class="editor-title">
@@ -240,7 +256,10 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
                   <button type="button" role="tab" aria-controls="custom-terminal"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8"/></svg>Terminal</button>
                   <button type="button" role="tab" aria-controls="config-panel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg>.zshrc</button>
                 </div>
-                <div class="select-field"><select id="preview-path" aria-label="Preview directory"></select></div>
+                <div class="preview-location">
+                  <button id="try-git" type="button">Try Git</button>
+                  <div class="select-field"><select id="preview-path" aria-label="Preview directory"></select></div>
+                </div>
                 <button type="button" data-copy="config-code" hidden>Copy code</button>
               </div>
               <div id="custom-terminal">
@@ -252,6 +271,16 @@ curl -fsSL https://raw.githubusercontent.com/zthxxx/jovial/master/jovial.zsh-the
             </div>
           </div>
         </section>
+        <dialog id="replace-settings" aria-labelledby="replace-title" aria-describedby="replace-description">
+          <form method="dialog">
+            <h3 id="replace-title">Replace your changes?</h3>
+            <p id="replace-description"></p>
+            <div>
+              <button type="submit" value="cancel" autofocus>Keep editing</button>
+              <button type="submit" value="replace">Replace changes</button>
+            </div>
+          </form>
+        </dialog>
         <dialog id="import-dialog" aria-labelledby="import-title">
           <h3 id="import-title">Import .zshrc</h3>
           <p>Paste your Jovial settings. Only supported assignments are read. Your text stays in this browser and never runs as a script.</p>

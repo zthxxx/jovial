@@ -41,6 +41,9 @@ The browser must support WebAssembly JSPI. The page checks support before downlo
 | `src/showcase.ts` | On-demand examples and zoom controls |
 | `src/guide.ts` | Installation snippets and customization tabs |
 | `src/customization/options.ts` | Settings, validation and the assignments shared by the live preview and .zshrc |
+| `src/customization/presets.ts` | Complete prompt styles with paired light and dark palettes |
+| `src/customization/history.ts` | In-memory undo and redo, including grouped typing and color edits |
+| `src/customization/share.ts` | Versioned, compressed URL fragments for validated prompt settings |
 | `src/customization/import.ts` | Local parsing of supported literal assignments and skipped-line diagnostics |
 | `src/customization/preview.ts` | Isolated preview shells in the existing Linux guest |
 | `scripts/pack.ts` | Content-addressed disk chunks and boot bundles |
@@ -64,6 +67,10 @@ Run `bun test site/src` from the repository root with Zsh installed. When changi
 The customizer starts a separate interactive shell when the preview comes into view. Changing settings starts a fresh preview using a temporary `ZDOTDIR` and leaves the four project tabs alone. The previous prompt stays visible until the new one is painted. The preview loads the theme directly from the image’s Zinit checkout.
 
 **Import .zshrc** accepts literal assignments for the editor’s settings, including quoted strings, optional `export`, and lists in parentheses. Only validated values reach the generator. The last valid assignment wins. Prompt order and priority share visibility, so only parts enabled in both lists remain visible when both are supplied. Default values are omitted on export. A here-document or unfinished quote stops parsing to avoid interpreting its contents as settings.
+
+**Share** copies a URL with the settings in `#customization/1.…`. The encoder uses a preset as a starting point when that reduces the payload. It compresses the remaining assignments with Deflate and encodes the result as Base64url. Shared URLs contain no terminal input, history or files. Custom names and other text in the settings are visible to recipients.
+
+Keep the v1 field IDs, tokens and preset definitions stable. When revising a preset, keep its previous values in the v1 dictionary in `share.ts` so existing links still load the same configuration. Run `bun test site/src` to check compatibility with published links.
 
 The loading screen stays visible until Zsh has drawn its first prompt and xterm has processed the shell's readiness signal. Hack Nerd Font Mono is loaded before measuring the terminal, with a line height of 1 to keep the prompt's box-drawing lines connected. Font preparation runs automatically for development and website builds.
 

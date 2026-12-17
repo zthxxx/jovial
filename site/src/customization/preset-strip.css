@@ -1,0 +1,134 @@
+#customization {
+  scroll-margin-top: calc(12px - clamp(54px, 6vw, 86px));
+  outline: none;
+}
+.style-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 26px 0 12px;
+}
+.style-bar h3 { margin: 0 6px 0 0; font-size: 18px; letter-spacing: -.025em; }
+.style-bar > span { color: var(--page-muted); font-size: 14px; }
+.style-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  min-width: 34px;
+  border: 1px solid var(--guide-rule);
+  border-radius: 7px;
+  color: var(--page-text);
+}
+#undo { margin-left: auto; }
+.style-bar button:disabled { opacity: .4; }
+.style-bar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#share-options {
+  margin-left: 5px;
+  min-width: 104px;
+  padding: 0 14px;
+  background: var(--page-accent);
+  color: var(--page-bg);
+  font: 700 13px var(--mono);
+}
+#share-options:hover, #replace-settings button[value=replace]:hover { background: var(--page-text); }
+#preset-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  font-family: var(--mono);
+}
+#preset-strip button {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 6px;
+  text-align: left;
+  border: 1px solid var(--guide-rule);
+  border-radius: 9px;
+  padding: 11px 14px 14px;
+  background: var(--terminal-bg);
+  color: var(--terminal-fg);
+  transition: border-color 140ms, box-shadow 140ms;
+}
+#preset-strip button:hover { border-color: var(--page-muted); }
+#preset-strip button[aria-pressed=true] {
+  border-color: var(--page-accent);
+  box-shadow: 0 0 0 1px var(--page-accent);
+}
+.style-name { font-weight: 700; font-size: 14px; }
+.style-swatches { display: flex; justify-content: flex-end; gap: 4px; }
+.style-swatches i { display: block; width: 9px; height: 9px; border-radius: 50%; }
+.style-sample {
+  grid-column: 1/-1;
+  font: clamp(10px, 7.1cqi, 13px)/1.1 'Hack Nerd Font Mono', var(--mono);
+  white-space: pre;
+}
+.style-sample::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: .9em;
+  vertical-align: -.12em;
+  margin-left: 2px;
+  background: var(--terminal-muted);
+}
+#preset-strip + .prompt-editor { margin-top: 16px; }
+#share-notice { font-size: 14px; margin-bottom: 12px; color: var(--page-muted); }
+#share-notice input {
+  margin-top: 8px;
+  display: block;
+  width: 100%;
+  padding: 8px;
+  color: var(--page-text);
+  font: 13px var(--mono);
+  border-radius: 5px;
+  border: 1px solid var(--guide-rule);
+  background: var(--page-surface);
+}
+#replace-settings {
+  width: min(400px, 92vw);
+  color: var(--page-text);
+  background: var(--page-surface);
+  border: 1px solid color-mix(in srgb, var(--page-muted) 24%, transparent);
+  padding: 24px;
+  border-radius: 12px;
+}
+#replace-settings::backdrop { background: #020711af; backdrop-filter: blur(5px); }
+#replace-settings h3 { margin: 0; font-size: 21px; }
+#replace-settings p { margin: 12px 0 22px; font-size: 15px; color: var(--page-muted); line-height: 1.5; }
+#replace-settings form > div { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+#replace-settings button { font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 6px; }
+#replace-settings button[value=replace] { background: var(--page-accent); color: var(--page-bg); }
+@media (max-width: 980px) {
+  #preset-strip { display: flex; padding: 5px; margin: -5px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  #preset-strip button { min-width: 168px; flex: 1; scroll-snap-align: center; }
+}
+@media (max-height: 850px) {
+  #settings > [role=tabpanel], #no-settings { height: clamp(255px, 100dvh - 446px, 320px); }
+  #custom-title { font-size: clamp(32px, 5vw, 44px); }
+  #customization > p { font-size: 15px; margin-top: 8px; }
+  #custom-terminal, #config-panel { height: 138px; }
+  .layout-panel .ordered-list { min-height: 42px; }
+  #settings .layout-panel .panel-folder + .panel-folder { margin-top: 8px; }
+  .layout-panel p { margin-block: 5px; font-size: 12px; }
+  .style-bar { margin-block: 16px 9px; }
+  #preset-strip button { padding-block: 8px 10px; gap: 8px; }
+}
+@media (max-width: 680px) {
+  .style-bar > span { display: none; }
+  .style-bar { margin-top: 18px; }
+  #share-options { min-width: 86px; padding-inline: 8px; }
+  #preset-strip button { min-width: 166px; padding-inline: 10px; }
+}
