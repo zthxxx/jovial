@@ -1,5 +1,5 @@
 import { groups, validateOption, type Values } from './options.ts'
-import { presets } from './presets.ts'
+import { legacyIris, presets } from './presets.ts'
 
 const anchor = '#customization'
 const prefix = anchor + '/1.'
@@ -54,7 +54,8 @@ function base64url(bytes: Uint8Array) {
 
 // The v1 style dictionary is part of saved links. Keep existing entries frozen
 // when adding or revising presets (see the compatibility test in share.test.ts).
-const bases = ['jovial', 'matcha', 'sakura', 'ember', 'iris'].map(id => presets.find(style => style.id === id)!.values)
+const style = (id: string) => presets.find(preset => preset.id === id)!.values
+const bases = [style('jovial'), style('matcha'), style('sakura'), style('ember'), legacyIris, style('iris')]
 
 function differences(values: Values, base: Values) {
   const records: string[] = []

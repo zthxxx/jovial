@@ -51,9 +51,13 @@ function paint(colors: Palette) {
 
 const defaults = new Map(groups.flatMap(group => group.options.map(o => [o.key, o.initial] as const)))
 
-function preset(id: string, name: string, description: string, colors: Palette, overrides: Values): Preset {
-  const settings = { ...paint(colors), ...overrides }
-  const values = Object.fromEntries(Object.entries(settings).filter(([key, value]) => value !== defaults.get(key)))
+function overrides(colors: Palette, options: Values): Values {
+  const settings = { ...paint(colors), ...options }
+  return Object.fromEntries(Object.entries(settings).filter(([key, value]) => value !== defaults.get(key)))
+}
+
+function preset(id: string, name: string, description: string, colors: Palette, options: Values): Preset {
+  const values = overrides(colors, options)
   return { id, name, description, values }
 }
 
@@ -110,10 +114,10 @@ export const presets: readonly Preset[] = [
     'JOVIAL_SYMBOL[git.clean]': '●',
     'JOVIAL_SYMBOL[git.dirty]': '!',
   }),
-  preset('iris', 'Iris', 'Violet double lines, a lavender path and a lambda prompt.', {
-    path: [183, 55], host: [147, 61], user: [189, 60], git: [153, 25], typing: [141, 92],
-    normal: [146, 60], muted: [249, 242], success: [122, 23], error: [211, 125],
-    runtime: [219, 90], elapsed: [189, 61],
+  preset('iris', 'Iris', 'Warm sand and espresso, with a single chevron and no connecting lines.', {
+    path: [222, 94], host: [187, 239], user: [223, 95], git: [216, 95], typing: [220, 52],
+    normal: [230, 235], muted: [249, 241], success: [149, 22], error: [210, 124],
+    runtime: [150, 58], elapsed: [180, 94],
   }, {
     JOVIAL_PROMPT_ORDER: 'path git-info dev-env host',
     JOVIAL_PROMPT_PRIORITY: 'path git-info dev-env host',
@@ -122,12 +126,33 @@ export const presets: readonly Preset[] = [
     'JOVIAL_AFFIXES[current-time.dynamic]': '%H:%M',
     'JOVIAL_AFFIXES[git-info.prefix]': ' ${JOVIAL_PALETTE[conj.]}:: ',
     'JOVIAL_AFFIXES[git-info.suffix]': ' ',
-    'JOVIAL_SYMBOL[corner.top]': '╔═',
-    'JOVIAL_SYMBOL[corner.bottom]': '╚═',
-    'JOVIAL_SYMBOL[arrow]': 'λ',
-    'JOVIAL_SYMBOL[arrow.git-clean]': 'λ',
-    'JOVIAL_SYMBOL[arrow.git-dirty]': 'λ',
-    'JOVIAL_SYMBOL[git.clean]': '●',
-    'JOVIAL_SYMBOL[git.dirty]': '±',
+    'JOVIAL_AFFIXES[path.prefix]': '',
+    'JOVIAL_SYMBOL[corner.top]': '',
+    'JOVIAL_SYMBOL[corner.bottom]': '',
+    'JOVIAL_SYMBOL[arrow]': '❯',
+    'JOVIAL_SYMBOL[arrow.git-clean]': '❯',
+    'JOVIAL_SYMBOL[arrow.git-dirty]': '❯',
   }),
 ]
+
+// Shared links using dictionary entry 4 must still reproduce the original Iris.
+export const legacyIris = overrides({
+  path: [183, 55], host: [147, 61], user: [189, 60], git: [153, 25], typing: [141, 92],
+  normal: [146, 60], muted: [249, 242], success: [122, 23], error: [211, 125],
+  runtime: [219, 90], elapsed: [189, 61],
+}, {
+  JOVIAL_PROMPT_ORDER: 'path git-info dev-env host',
+  JOVIAL_PROMPT_PRIORITY: 'path git-info dev-env host',
+  'JOVIAL_AFFIXES[host.prefix]': ' ${JOVIAL_PALETTE[conj.]}· ',
+  'JOVIAL_AFFIXES[host.suffix]': '',
+  'JOVIAL_AFFIXES[current-time.dynamic]': '%H:%M',
+  'JOVIAL_AFFIXES[git-info.prefix]': ' ${JOVIAL_PALETTE[conj.]}:: ',
+  'JOVIAL_AFFIXES[git-info.suffix]': ' ',
+  'JOVIAL_SYMBOL[corner.top]': '╔═',
+  'JOVIAL_SYMBOL[corner.bottom]': '╚═',
+  'JOVIAL_SYMBOL[arrow]': 'λ',
+  'JOVIAL_SYMBOL[arrow.git-clean]': 'λ',
+  'JOVIAL_SYMBOL[arrow.git-dirty]': 'λ',
+  'JOVIAL_SYMBOL[git.clean]': '●',
+  'JOVIAL_SYMBOL[git.dirty]': '±',
+})

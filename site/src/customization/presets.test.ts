@@ -19,8 +19,29 @@ test('each preset exports only overrides and reopens as the same editable settin
 
 const theme = fileURLToPath(new URL('../../../jovial.zsh-theme', import.meta.url))
 
+test('Iris keeps one chevron in every directory and uses the standard Git marks', async () => {
+  const iris = presets.find(item => item.id === 'iris')!
+  const { after } = previewConfig(iris.values)
+  const script = `
+    source "$1" || exit 1
+    ${after}
+    print -r -- "\${JOVIAL_SYMBOL[corner.top]}\${JOVIAL_SYMBOL[corner.bottom]}"
+    print -r -- "\${JOVIAL_SYMBOL[git.clean]} \${JOVIAL_SYMBOL[git.dirty]}"
+    for state in plain clean dirty; do
+      jovial_rev_git_dir=.git
+      [[ $state == plain ]] && jovial_rev_git_dir=''
+      jovial_is_git_dirty=false
+      [[ $state == dirty ]] && jovial_is_git_dirty=true
+      @jov.set-typing-pointer
+      print -r -- "\${jovial_parts[typing]}"
+    done
+  `
+  const result = await $`zsh -f -c ${script} zsh ${theme}`.quiet()
+  expect(result.text()).toBe('\n✔ ✘✘✘\n❯\n❯\n❯\n')
+})
+
 test('Zsh renders the preset palettes and keeps the two-line prompt on narrow terminals', async () => {
-  const arrows = new Set<string>()
+  const pointers = new Set<string>()
   for (const { values } of presets.slice(1)) {
     const { before, after } = previewConfig(values)
     expect(before).toBe('')
@@ -52,7 +73,7 @@ test('Zsh renders the preset palettes and keeps the two-line prompt on narrow te
         expect(lines[index + 1]).toContain(values[palette + '[typing]'] + values['JOVIAL_SYMBOL[arrow]'])
       }
     }
-    arrows.add(values['JOVIAL_SYMBOL[arrow]']!)
+    pointers.add((values['JOVIAL_SYMBOL[corner.bottom]'] ?? '╰─') + values['JOVIAL_SYMBOL[arrow]'])
   }
-  expect(arrows.size).toBe(presets.length - 1)
+  expect(pointers.size).toBe(presets.length - 1)
 })

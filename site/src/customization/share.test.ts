@@ -81,6 +81,7 @@ test('published v1 preset links retain their original settings', async () => {
     ['eJxjYAIAAAQAAw', 'da473c6525fc6ffe'],
     ['eJxjYAYAAAUABA', '7c00de5055eac790'],
     ['eJxjYAEAAAYABQ', 'c70a7794c8f20cd6'],
+    ['eJxjYAUAAAcABg', '50c92255ec80e7c0'],
   ] as const
   for (const [payload, fingerprint] of fixtures) {
     const values = await decodeShare('#customization/1.' + payload)
