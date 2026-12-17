@@ -2,6 +2,7 @@
 #
 #   task e2e
 #   task e2e:installer
+#   task e2e:forks
 #
 # Isolation properties:
 #   - the repo is mounted READ-ONLY: tests can't touch the working tree
@@ -15,6 +16,12 @@ x-isolated: &isolated
   working_dir: /repo
 
 services:
+  forks:
+    <<: *isolated
+    build:
+      context: .
+      target: forks
+    command: bun dev/e2e/forks.ts
   check:
     <<: *isolated
     build:

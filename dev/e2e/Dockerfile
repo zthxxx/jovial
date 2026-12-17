@@ -6,6 +6,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV LANG=C.UTF-8
 WORKDIR /repo
 
+FROM base AS forks
+COPY --from=oven/bun:1.4.2-slim /usr/local/bin/bun /usr/local/bin/
+RUN apt-get update && apt-get install -y --no-install-recommends strace \
+    && rm -rf /var/lib/apt/lists/*
+USER nobody
+
 FROM base AS installer
 COPY --from=oven/bun:1.4.2-slim /usr/local/bin/bun /usr/local/bin/
 # The installer runs offline. Pin the real managers in the image so the

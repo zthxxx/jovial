@@ -41,10 +41,14 @@ tasks:
       - task: test:integration
 
   test:unit:
-    desc: 'unit tests: detection helpers + COLORFGBG fast path (no tty needed)'
+    desc: 'unit tests: theme, plugin, prompt rendering and project discovery'
     cmds:
       - zsh dev/unit/theme-unit-test.zsh
       - zsh dev/unit/colorfgbg-test.zsh
+      - zsh -f dev/unit/dev-env-test.zsh
+      - zsh -f dev/unit/plugin-load-test.zsh
+      - zsh -f dev/unit/prompt-render-test.zsh
+      - zsh -f dev/unit/git-prompt-test.zsh
 
   test:pty:
     desc: 'PTY matrix of the synchronous OSC 11 query primitive (function level)'
@@ -60,8 +64,14 @@ tasks:
     desc: 'run the shell, installer and site suites in isolated Docker containers'
     cmds:
       - docker compose -f dev/e2e/compose.yaml run --build --rm check
+      - task: e2e:forks
       - task: e2e:installer
       - docker compose -f dev/e2e/compose.yaml run --rm installer bun test site/src
+
+  e2e:forks:
+    desc: 'trace process creation across prompt scenarios in Docker'
+    cmds:
+      - docker compose -f dev/e2e/compose.yaml run --build --rm forks
 
   e2e:installer:
     desc: 'test installer.sh with Oh My Zsh, Zinit, Antigen and plain Zsh in Docker'
@@ -69,9 +79,9 @@ tasks:
       - docker compose -f dev/e2e/compose.yaml run --build --rm installer
 
   bench:
-    desc: 'local benchmark: time 10 prompt renders of the working-tree theme'
+    desc: 'local benchmark: time 100 prompt renders of the working-tree theme'
     cmds:
-      - zsh -il dev/benchmark.zsh
+      - zsh -f dev/benchmark.zsh
 
   preview:
     desc: record the style previews for all tapes (light / dark / detect) via docker + vhs

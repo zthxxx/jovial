@@ -249,10 +249,23 @@ function bgnotify_formatted {
     [[ $1 == 0 ]] && bgnotify "🎉 Success ($elapsed)" "$2" || bgnotify "💥 Failed ($elapsed)" "$2"
 }
 
-# https://superuser.com/questions/71588/how-to-syntax-highlight-via-less
-LESSPIPE=`((which src-hilite-lesspipe.sh > /dev/null && which src-hilite-lesspipe.sh) || (dpkg -L libsource-highlight-common | grep lesspipe)) 2> /dev/null`
-if [[ -n ${LESSPIPE} && -e ${LESSPIPE} ]]; then
-    export LESSOPEN="| ${LESSPIPE} %s"
+# A $commands miss with HASH_LIST_ALL populates the entire command hash.
+# https://github.com/zsh-users/zsh/blob/zsh-5.9/Src/Modules/parameter.c#L201-L209
+# Stop at the first executable, falling back to Debian's off-PATH helper.
+# https://packages.debian.org/trixie/all/libsource-highlight-common/filelist
+LESSPIPE=''
+() {
+    local dir candidate
+    for dir in "${path[@]}" /usr/share/source-highlight; do
+        candidate=${dir:-.}/src-hilite-lesspipe.sh
+        if [[ -f $candidate && -x $candidate ]]; then
+            LESSPIPE=$candidate
+            break
+        fi
+    done
+}
+if [[ -n ${LESSPIPE} ]]; then
+    export LESSOPEN="| ${(q)LESSPIPE} %s"
     # -R: --RAW-CONTROL-CHARS
     # -F: --quit-if-one-screen
     # -X: --no-init

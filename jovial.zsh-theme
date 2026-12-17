@@ -540,9 +540,12 @@ typeset -gi jovial_theme_detect_pending=1
 @jov.theme-query-send() {
     (( jovial_theme_query_inflight )) && return 0
 
+    # Local emulators can answer immediately at precmd without stty.
+    zstyle -t ':jovial:theme' builtin-query && return 1
+
     # no external `stty` at all (busybox without the applet, e.g. OpenWrt):
     # skip even the fork attempt, the builtin collector takes over at precmd
-    (( ${+commands[stty]} )) || return 1
+    @jov.iscommand stty || return 1
 
     # the brace group keeps `2>/dev/null` scoped to this one open: a bare
     # `exec {fd}<>/dev/tty 2>/dev/null` would *permanently* redirect the
@@ -843,90 +846,36 @@ typeset -gi jovial_palette_migrated=0
 }
 
 
-@jov.iscommand() { [[ -e ${commands[$1]} ]] }
+# Avoid populating the full command hash for a single PATH lookup.
+@jov.iscommand() { builtin whence -p -- "$1" >/dev/null }
 
-# https://superuser.com/questions/380772/removing-ansi-color-codes-from-text-stream
-# https://www.refining-linux.org/archives/52-ZSH-Gem-18-Regexp-search-and-replace-on-parameters.html
+# Strip CSI styles after prompt expansion. The glob is local to this call;
+# zsh/regex would compile the same expression once per escape sequence.
+# https://github.com/zsh-users/zsh/blob/zsh-5.9/Src/Modules/regex.c#L77
 @jov.unstyle-len() {
-    # use (%) for expand `prompt` format like color `%F{123}` or username `%n`
-    # https://zsh.sourceforge.io/Doc/Release/Expansion.html#Parameter-Expansion-Flags
-    # https://zsh.sourceforge.io/Doc/Release/Prompt-Expansion.html#Prompt-Expansion
+    setopt local_options extended_glob
     local str="${(%)1}"
-    local store_var="$2"
-
-    ## regexp with POSIX mode
-    ## compatible with macOS Catalina default zsh
-    #
-    ## !!! NOTE: note that the "empty space" in this regexp at the beginning is not a common "space",
-    ## it is the ANSI escape ESC char ("\e") which is cannot wirte as literal in there
-    local unstyle_regex="\[[0-9;]*[a-zA-Z]"
-
-    # inspired by zsh builtin regexp-replace
-    # https://github.com/zsh-users/zsh/blob/zsh-5.8/Functions/Misc/regexp-replace
-    # it same as next line
-    # regexp-replace str "${unstyle_regex}" ''
-
-    local unstyled
-    # `MBEGIN` `MEND` are zsh builtin variables
-    # https://zsh.sourceforge.io/Doc/Release/Expansion.html
-
-    while [[ -n ${str} ]]; do
-        if [[ ${str} =~ ${unstyle_regex} ]]; then
-            # append initial part and subsituted match
-            unstyled+=${str[1,MBEGIN-1]}
-            # truncate remaining string
-            str=${str[MEND+1,-1]}
-        else
-            break
-        fi
-    done
-    unstyled+=${str}
-
-    eval ${store_var}=${#unstyled}
+    str="${str//$'\e'\[[0-9;]#[a-zA-Z]/}"
+    printf -v "$2" %d "${#str}"
 }
 
-
-# @jov.rev-parse-find(filename:string, path:string, output:boolean)
-# reverse from path to root wanna find the targe file
-# output: whether show the file path
+# Return the nearest matching directory in REPLY. Stop before HOME and
+# top-level directories so their manifests do not claim unrelated projects.
 @jov.rev-parse-find() {
-    local target="$1"
-    local current_path="${2:-${PWD}}"
-    local whether_output=${3:-false}
-
-    local root_regex='^(/)[^/]*$'
-    local dirname_regex='^((/[^/]+)+)/[^/]+/?$'
-
-    # [hacking] it's same as  parent_path=`\dirname ${current_path}`,
-    # but better performance due to reduce subprocess call
-    # `match` is zsh builtin variable
-    # https://zsh.sourceforge.io/Doc/Release/Expansion.html
-    if [[ ${current_path} =~ ${root_regex} || ${current_path} =~ ${dirname_regex} ]]; then
-        local parent_path="${match[1]}"
-    else
-        return 1
-    fi
-
-    while [[ ${parent_path} != "/" && ${current_path} != "${HOME}" ]]; do
-        if [[ -e ${current_path}/${target} ]]; then
-            if ${whether_output}; then
-                echo "${current_path}";
-            fi
+    local target=$1 dir=${2:-$PWD}
+    REPLY=''
+    [[ $dir == /* ]] || return 1
+    dir=${dir%/}
+    while [[ -n $dir && $dir != "$HOME" && ${dir:h} != / ]]; do
+        if [[ -e $dir/$target ]]; then
+            REPLY=$dir
+            [[ ${3-} != true ]] || print -r -- "$dir"
             return 0
         fi
-        current_path="${parent_path}"
-
-        # [hacking] it's same as  parent_path=`\dirname ${parent_path}`,
-        # but better performance due to reduce subprocess call
-        if [[ ${parent_path} =~ ${root_regex} || ${parent_path} =~ ${dirname_regex} ]]; then
-            parent_path="${match[1]}"
-        else
-            return 1
-        fi
+        dir=${dir:h}
     done
     return 1
 }
-
 
 # map for { job-name -> file-descriptor }
 typeset -gA jovial_async_jobs=()
@@ -958,7 +907,8 @@ typeset -gA jovial_async_callbacks=()
     fi
 
     # async run as non-blocking output subprocess in zpty
-    zpty -b ${job_name} @jov.zpty-worker ${handler}
+    local REPLY
+    zpty -b ${job_name} @jov.zpty-worker ${handler} || return 1
     # REPLY a file-descriptor which was opened by the lost zpty job 
     local -i fd=${REPLY}
 
@@ -977,12 +927,12 @@ typeset -gA jovial_async_callbacks=()
     # probes on the first prompt). the callback substitutes tokens with the
     # palette actually in effect at compose time (`@jov.detokenize-palette`),
     # so job start order and palette readiness are fully decoupled.
-    # tokens are printable on purpose: the callback trims the output to its
-    # first..last `[[:graph:]]` char, which would strip control characters.
-    local key=''
-    for key in ${(k)JOVIAL_PALETTE_DARK} ${(k)JOVIAL_PALETTE_LIGHT} ${(k)JOVIAL_PALETTE}; do
-        JOVIAL_PALETTE[${key}]="<%jov:${key}%>"
-    done
+    if [[ $handler == @jov.dev-env-detect ]]; then
+        local key
+        for key in ${(k)JOVIAL_PALETTE_DARK} ${(k)JOVIAL_PALETTE_LIGHT} ${(k)JOVIAL_PALETTE}; do
+            JOVIAL_PALETTE[$key]="<%jov:$key%>"
+        done
+    fi
 
     ${handler}
 
@@ -997,38 +947,31 @@ typeset -gA jovial_async_callbacks=()
 @jov.detokenize-palette() {
     local text="$1" key=''
     for key in ${(k)JOVIAL_PALETTE}; do
+        [[ $text == *'<%jov:'* ]] || break
         # the quoted pattern keeps `<`/`%` literal (not glob syntax)
         text="${text//"<%jov:${key}%>"/${JOVIAL_PALETTE[${key}]}}"
     done
     REPLY="${text}"
 }
 
-# callback for zle, forward zpty output to really job callback
-@jov.zle-callback-handler() {
-    local -i fd=$1
-    local data=''
-
-    local job_name=${jovial_async_fds[${fd}]}
-    local callback=${jovial_async_callbacks[${job_name}]}
-
-    # assume the job only have one-line output
-    # so if the handler called, we can read all message at this time,
-    # then we can remove callback and kill subprocess safety
-    zle -F ${fd}
-    zpty -r ${job_name} data
-    zpty -d ${job_name}
-
-    unset "jovial_async_jobs[${job_name}]"
-    unset "jovial_async_fds[${fd}]"
-    unset "jovial_async_callbacks[${job_name}]"
-
-    # forward callback, and trimming any leading/trailing whitespace same as command s  ubstitution
-    # `[[:graph:]]` is glob for whitespace
-    # https://zsh.sourceforge.io/Doc/Release/Expansion.html#Glob-Operators
-    # https://stackoverflow.com/questions/68259691/trimming-whitespace-from-the-ends-of-a-string-in-zsh/68288735#68288735
-    ${callback} "${(MS)data##[[:graph:]]*[[:graph:]]}"
+@jov.cancel-job() {
+    local name=$1 fd=${jovial_async_jobs[$1]-}
+    [[ -n $fd ]] || return 0
+    zle -F "$fd"
+    zpty -d "$name"
+    unset "jovial_async_jobs[$name]" "jovial_async_fds[$fd]" "jovial_async_callbacks[$name]"
 }
 
+@jov.zle-callback-handler() {
+    local name=${jovial_async_fds[$1]-} data=''
+    [[ -n $name ]] || return 0
+    local callback=${jovial_async_callbacks[$name]}
+    zpty -r "$name" data
+    @jov.cancel-job "$name"
+    setopt local_options extended_glob
+    data=${data##[[:space:]]#}
+    "$callback" "${data%%[[:space:]]#}"
+}
 
 # @jov.first-paint-window( $deadline )
 # spend what remains of the first-paint budget waiting on the still-running
@@ -1104,21 +1047,31 @@ typeset -g jovial_rev_git_dir=""
 typeset -g jovial_is_git_dirty=false
 
 @jov.chpwd-git-dir-hook() {
-    # it's the same as  jovial_rev_git_dir=`\git rev-parse --git-dir 2>/dev/null`
-    # but better performance due to reduce subprocess call
-
-    local project_root_dir="$(@jov.rev-parse-find .git '' true)"
-
-    if [[ -n ${project_root_dir} ]]; then
-        jovial_rev_git_dir="${project_root_dir}/.git"
+    local REPLY
+    # A worker and its cached prompt belong to the directory that launched it.
+    # A subshell inherits descriptors for jobs owned by its parent.
+    if (( ! ZSH_SUBSHELL && ${#jovial_async_jobs} )); then
+        @jov.cancel-job dev-env
+        @jov.cancel-job git-info
+    fi
+    jovial_parts[git-info]=''
+    jovial_parts[dev-env]=''
+    jovial_part_lengths[git-info]=0
+    jovial_part_lengths[dev-env]=0
+    jovial_is_git_dirty=false
+    if @jov.rev-parse-find .git; then
+        jovial_rev_git_dir="$REPLY/.git"
+        # Linked worktrees and submodules use a gitfile rather than a directory.
+        # https://git-scm.com/docs/gitrepository-layout
+        local gitfile
+        if [[ -f $jovial_rev_git_dir ]] && IFS= read -r gitfile < "$jovial_rev_git_dir" && [[ $gitfile == 'gitdir: '* ]]; then
+            jovial_rev_git_dir=${gitfile#gitdir: }
+            [[ $jovial_rev_git_dir == /* ]] || jovial_rev_git_dir="$REPLY/$jovial_rev_git_dir"
+        fi
     else
-        jovial_rev_git_dir=""
+        jovial_rev_git_dir=''
     fi
 }
-
-add-zsh-hook chpwd @jov.chpwd-git-dir-hook
-@jov.chpwd-git-dir-hook
-
 
 typeset -gi jovial_prompt_run_count=0
 
@@ -1126,12 +1079,12 @@ typeset -gi jovial_prompt_run_count=0
 typeset -gA jovial_parts=() jovial_part_lengths=()
 typeset -gA jovial_previous_parts=() jovial_previous_lengths=()
 
+add-zsh-hook chpwd @jov.chpwd-git-dir-hook
+@jov.chpwd-git-dir-hook
+
 @jov.reset-prompt-parts() {
-    local key=''
-    for key in ${(k)jovial_parts}; do
-        jovial_previous_parts[${key}]="${jovial_parts[${key}]}"
-        jovial_previous_lengths[${key}]="${jovial_part_lengths[${key}]}"
-    done
+    jovial_previous_parts=(dev-env "${jovial_parts[dev-env]}" git-info "${jovial_parts[git-info]}")
+    jovial_previous_lengths=(dev-env "${jovial_part_lengths[dev-env]}" git-info "${jovial_part_lengths[git-info]}")
 
     jovial_parts=(
         exec-elapsed    ''
@@ -1180,7 +1133,7 @@ typeset -gA jovial_affix_templates=()
     local key result
     for key in ${(k)JOVIAL_AFFIXES}; do
         # if a key ends in .dynamic then it's a dynamic value and should not be pre-expanded
-        if [[ ${key} =~ '\.dynamic$' ]]; then
+        if [[ $key == *.dynamic ]]; then
             continue
         fi
 
@@ -1202,7 +1155,7 @@ typeset -gA jovial_affix_templates=()
 @jov.set-typing-pointer() {
     jovial_parts[typing]="${JOVIAL_PALETTE[typing]}"
 
-    if [[ -n ${jovial_rev_git_dir} ]]; then
+    if [[ -n ${GIT_DIR:-$jovial_rev_git_dir} ]]; then
         if [[ ${jovial_is_git_dirty} == false ]]; then
             jovial_parts[typing]+="${JOVIAL_SYMBOL[arrow.git-clean]}"
         else
@@ -1336,7 +1289,7 @@ typeset -gA jovial_affix_templates=()
     local cursor_col="%{\e[${align_site}G%}"
     local result="${previous_line}${cursor_col}${str}"
 
-    eval ${store_var}=${(q)result}
+    printf -v "$store_var" %s "$result"
 }
 
 @jov.align-right() {
@@ -1348,7 +1301,7 @@ typeset -gA jovial_affix_templates=()
     local cursor_col="%{\e[${align_site}G%}"
     local result="${cursor_col}${str}"
 
-    eval ${store_var}=${(q)result}
+    printf -v "$store_var" %s "$result"
 }
 
 
@@ -1408,73 +1361,65 @@ typeset -gA jovial_affix_templates=()
 
 
 
+# Built-ins receive the matched file from the preflight; direct callers can
+# still invoke an individual detector without running the full detection list.
 @jov.prompt-node-version() {
-    if @jov.rev-parse-find "package.json"; then
-        if @jov.iscommand node; then
-            local node_prompt_prefix="${JOVIAL_PALETTE[conj.]}using "
-            local node_prompt="${JOVIAL_PALETTE[dev-env.node]}node `\node -v`"
-        else
-            local node_prompt_prefix="${JOVIAL_PALETTE[normal]}[${JOVIAL_PALETTE[error]}need "
-            local node_prompt="Nodejs${JOVIAL_PALETTE[normal]}]"
-        fi
-        echo "${node_prompt_prefix}${node_prompt}"
+    local REPLY
+    [[ -n ${1-} ]] || @jov.rev-parse-find package.json || return 1
+    if @jov.iscommand node; then
+        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.node]}node $(\node -v)"
+    else
+        @jov.missing-dev-env Nodejs print
     fi
 }
 
 @jov.prompt-golang-version() {
-    if @jov.rev-parse-find "go.mod"; then
-        if @jov.iscommand go; then
-            local go_prompt_prefix="${JOVIAL_PALETTE[conj.]}using "
-            # go version go1.7.4 linux/amd64
-            local go_version=`go version`
-            if [[ ${go_version} =~ ' go([0-9]+\.[0-9]+\.[0-9]+) ' ]]; then
-                go_version="${match[1]}"
-            else
-                return 1
-            fi
-            local go_prompt="${JOVIAL_PALETTE[dev-env.golang]}Golang ${go_version}"
-        else
-            local go_prompt_prefix="${JOVIAL_PALETTE[normal]}[${JOVIAL_PALETTE[error]}need "
-            local go_prompt="Golang${JOVIAL_PALETTE[normal]}]"
-        fi
-        echo "${go_prompt_prefix}${go_prompt}"
+    local REPLY
+    [[ -n ${1-} ]] || @jov.rev-parse-find go.mod || return 1
+    if @jov.iscommand go; then
+        local version="$(\go version)"
+        # go version go1.7.4 linux/amd64
+        version=${version#* go}
+        version=${version%% *}
+        [[ $version == <->.<->.<-> ]] || return 1
+        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.golang]}Golang $version"
+    else
+        @jov.missing-dev-env Golang print
     fi
 }
 
 # http://php.net/manual/en/reserved.constants.php
 @jov.prompt-php-version() {
-    if @jov.rev-parse-find "composer.json"; then
-        if @jov.iscommand php; then
-            local php_prompt_prefix="${JOVIAL_PALETTE[conj.]}using "
-            local php_prompt="${JOVIAL_PALETTE[dev-env.php]}php `\php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "." . PHP_RELEASE_VERSION . "\n";'`"
-        else
-            local php_prompt_prefix="${JOVIAL_PALETTE[normal]}[${JOVIAL_PALETTE[error]}need "
-            local php_prompt="php${JOVIAL_PALETTE[normal]}]"
-        fi
-        echo "${php_prompt_prefix}${php_prompt}"
+    local REPLY
+    [[ -n ${1-} ]] || @jov.rev-parse-find composer.json || return 1
+    if @jov.iscommand php; then
+        local version="$(\php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "." . PHP_RELEASE_VERSION . "\n";')"
+        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.php]}php $version"
+    else
+        @jov.missing-dev-env php print
     fi
 }
 
 @jov.prompt-python-version() {
-    local python_prompt_prefix="${JOVIAL_PALETTE[conj.]}using "
-
-    if [[ -n ${VIRTUAL_ENV} ]] && @jov.rev-parse-find "venv"; then
-        local python_prompt="${JOVIAL_PALETTE[dev-env.python]}`$(@jov.rev-parse-find venv '' true)/venv/bin/python --version 2>&1`"
-        echo "${python_prompt_prefix}${python_prompt}"
-        return 0
-    fi
-
-    if @jov.rev-parse-find "requirements.txt"; then
-        if @jov.iscommand python; then
-            local python_prompt="${JOVIAL_PALETTE[dev-env.python]}`\python --version 2>&1`"
-        elif @jov.iscommand python3; then
-            local python_prompt="${JOVIAL_PALETTE[dev-env.python]}`\python3 --version 2>&1`"
+    local REPLY marker=${1-}
+    if [[ -z $marker ]]; then
+        if [[ -n ${VIRTUAL_ENV-} ]] && @jov.rev-parse-find venv; then
+            marker="$REPLY/venv"
         else
-            python_prompt_prefix="${JOVIAL_PALETTE[normal]}[${JOVIAL_PALETTE[error]}need "
-            local python_prompt="Python${JOVIAL_PALETTE[normal]}]"
+            @jov.rev-parse-find requirements.txt || return 1
         fi
-        echo "${python_prompt_prefix}${python_prompt}"
     fi
+    if [[ $marker == */venv ]]; then
+        local version="$("$marker/bin/python" --version 2>&1)"
+    elif @jov.iscommand python; then
+        local version="$(\python --version 2>&1)"
+    elif @jov.iscommand python3; then
+        local version="$(\python3 --version 2>&1)"
+    else
+        @jov.missing-dev-env Python print
+        return
+    fi
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.python]}$version"
 }
 
 typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
@@ -1484,13 +1429,78 @@ typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
     @jov.prompt-php-version
 )
 
+typeset -gA jovial_dev_env_markers=(
+    @jov.prompt-node-version package.json
+    @jov.prompt-golang-version go.mod
+    @jov.prompt-python-version requirements.txt
+    @jov.prompt-php-version composer.json
+)
+
+# Search each directory once, then apply detector priority independently of
+# marker depth. In particular, an active venv wins over requirements.txt.
+@jov.scan-dev-env() {
+    local detector marker dir=$PWD
+    local -a markers=()
+    local -i custom=0
+    for detector in "${JOVIAL_DEV_ENV_DETECT_FUNCS[@]}"; do
+        marker=${jovial_dev_env_markers[$detector]-}
+        if [[ -z $marker ]]; then
+            custom=1
+            continue
+        fi
+        markers+=("$marker")
+        if [[ $marker == requirements.txt && -n ${VIRTUAL_ENV-} ]]; then
+            markers+=(venv)
+        fi
+    done
+
+    # A match for the leading detector can stop the walk, except that an
+    # active venv outranks requirements.txt and Go can return no version.
+    local first=${jovial_dev_env_markers[${JOVIAL_DEV_ENV_DETECT_FUNCS[1]}]-}
+    if [[ $first == requirements.txt && -n ${VIRTUAL_ENV-} ]]; then
+        first=venv
+    fi
+    while (( ${#markers} )) && [[ $dir != "$HOME" && ${dir:h} != / ]]; do
+        for marker in "${markers[@]}"; do
+            if [[ -z ${jovial_dev_hits[$marker]-} && -e $dir/$marker ]]; then
+                jovial_dev_hits[$marker]="$dir/$marker"
+                [[ $marker == "$first" && $first != go.mod ]] && break 2
+            fi
+        done
+        dir=${dir:h}
+    done
+
+    (( custom || ${#jovial_dev_hits} )) || return 1
+    if [[ -n ${jovial_dev_hits[venv]-} ]]; then
+        jovial_dev_hits[requirements.txt]=${jovial_dev_hits[venv]}
+    fi
+    for detector in "${JOVIAL_DEV_ENV_DETECT_FUNCS[@]}"; do
+        marker=${jovial_dev_env_markers[$detector]-}
+        if [[ -z $marker || -n ${jovial_dev_hits[$marker]-} ]]; then
+            jovial_dev_candidates+=("$detector")
+        fi
+    done
+    (( ${#jovial_dev_candidates} ))
+}
+
 @jov.dev-env-detect() {
-    local segment_func=''
-    for segment_func in ${JOVIAL_DEV_ENV_DETECT_FUNCS[@]}; do
-        local segment=`${segment_func}`
-        if [[ -n ${segment} ]]; then 
-            echo "${segment}"
-            break
+    if (( ! ${+jovial_dev_candidates} )); then
+        local -a jovial_dev_candidates=()
+        local -A jovial_dev_hits=()
+        @jov.scan-dev-env || return 0
+    fi
+    local detector marker segment
+    for detector in "${jovial_dev_candidates[@]}"; do
+        marker=${jovial_dev_env_markers[$detector]-}
+        if [[ -n $marker ]]; then
+            "$detector" "${jovial_dev_hits[$marker]}" && return 0
+        else
+            # A custom detector may print nothing and may change shell state.
+            segment=$("$detector") || :
+            if [[ -n $segment ]]; then
+                print -r -- "$segment"
+                return 0
+            fi
         fi
     done
 }
@@ -1532,30 +1542,71 @@ typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
 }
 
 
-@jov.async-dev-env-detect() {
-    # use cached prompt part for render, and try to update as async
-
-    jovial_parts[dev-env]="${jovial_previous_parts[dev-env]}"
-    jovial_part_lengths[dev-env]="${jovial_previous_lengths[dev-env]}"
-
-    @jov.async 'dev-env' @jov.dev-env-detect @jov.set-dev-env-info
+@jov.missing-dev-env() {
+    local message="${JOVIAL_PALETTE[normal]}[${JOVIAL_PALETTE[error]}need $1${JOVIAL_PALETTE[normal]}]"
+    if [[ ${2-} == print ]]; then
+        print -r -- "$message"
+    else
+        @jov.set-dev-env-info "$message"
+    fi
 }
 
-# return `true` for dirty
-# return `false` for clean
-@jov.judge-git-dirty() {
-    local git_status
-    local -a flags
-    flags=('--porcelain')
-    if [[ ${DISABLE_UNTRACKED_FILES_DIRTY} == true ]]; then
-        flags+='--untracked-files=no'
+@jov.async-dev-env-detect() {
+    # zpty forks the current shell, including the scan's dynamically scoped
+    # results. The worker never has to re-scan or fork a shell per built-in.
+    local -a jovial_dev_candidates=()
+    local -A jovial_dev_hits=()
+    jovial_missing_runtime=''
+    if (( ${#JOVIAL_DEV_ENV_DETECT_FUNCS} )) && @jov.scan-dev-env; then
+        # The first candidate decides whether any external work is needed.
+        # Render a missing runtime after the first palette and affixes settle.
+        case ${jovial_dev_candidates[1]} in
+            @jov.prompt-node-version) @jov.iscommand node || jovial_missing_runtime=Nodejs ;;
+            @jov.prompt-golang-version) @jov.iscommand go || jovial_missing_runtime=Golang ;;
+            @jov.prompt-php-version) @jov.iscommand php || jovial_missing_runtime=php ;;
+            @jov.prompt-python-version)
+                if [[ -n ${jovial_dev_hits[venv]-} ]]; then
+                    [[ -x ${jovial_dev_hits[venv]}/bin/python ]] || jovial_missing_runtime=Python
+                else
+                    @jov.iscommand python || @jov.iscommand python3 || jovial_missing_runtime=Python
+                fi
+                ;;
+        esac
+        if [[ -z ${jovial_missing_runtime-} ]]; then
+            jovial_parts[dev-env]="${jovial_previous_parts[dev-env]}"
+            jovial_part_lengths[dev-env]="${jovial_previous_lengths[dev-env]}"
+            @jov.async dev-env @jov.dev-env-detect @jov.set-dev-env-info
+            return
+        fi
     fi
-    git_status="$(\git status ${flags} 2> /dev/null)"
-    if [[ -n ${git_status} ]]; then
-        echo true
-    else
-        echo false
+
+    if [[ -n ${jovial_async_jobs[dev-env]-} ]]; then
+        @jov.cancel-job dev-env
     fi
+    jovial_parts[dev-env]=''
+    jovial_part_lengths[dev-env]=0
+}
+
+# Only status needs Git in a regular checkout. Branches and operation state
+# are read by the same worker so no subprocess runs inside a ZLE callback.
+@jov.git-probe() {
+    local REPLY dirty=false branch='' change
+    if (( jovial_need_status )); then
+        local -a flags=(--porcelain)
+        [[ ${DISABLE_UNTRACKED_FILES_DIRTY-} == true ]] && flags+=(--untracked-files=no)
+        # One record answers the dirty check even in a large worktree.
+        # Background checks must not lock the index during a foreground checkout.
+        # https://git-scm.com/docs/git-status#_background_refresh
+        GIT_OPTIONAL_LOCKS=0 command git status "${flags[@]}" 2>/dev/null | IFS= read -r change || :
+        [[ -z $change ]] || dirty=true
+    fi
+    if (( jovial_show_git )); then
+        @jov.git-head || @jov.git-branch
+        branch=$REPLY
+        @jov.git-action-prompt
+        branch+=$REPLY
+    fi
+    print -r -- "$dirty:$branch"
 }
 
 @jov.git-action-prompt() {
@@ -1609,49 +1660,31 @@ typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
         action="|${action}"
     fi
 
-    echo "${action}"
+    REPLY=$action
+}
+
+@jov.git-head() {
+    local ref='' head=$jovial_rev_git_dir/HEAD
+    [[ -f $head ]] && IFS= read -r ref < "$head" || return 1
+    # Reftable uses a dummy HEAD. Ask Git for the actual ref in the worker.
+    # https://git-scm.com/docs/reftable#_repository_format
+    [[ $ref == 'ref: refs/heads/'* && $ref != 'ref: refs/heads/.invalid' ]] || return 1
+    REPLY=${ref#ref: refs/heads/}
 }
 
 @jov.git-branch() {
-    # always depend on ${jovial_rev_git_dir} path is existed
-
+    # Preserve exact tags and Git's unique short IDs for detached heads.
     local ref
-    ref="$(\git symbolic-ref HEAD 2> /dev/null)" \
-      || ref="$(\git describe --tags --exact-match 2> /dev/null)" \
-      || ref="$(\git rev-parse --short HEAD 2> /dev/null)" \
-      || return 0
-    ref="${ref#refs/heads/}"
-
-    echo "${ref}"
+    if ref="$(command git symbolic-ref HEAD 2>/dev/null)"; then
+        REPLY=${ref#refs/heads/}
+        return
+    fi
+    REPLY="$(command git describe --tags --exact-match 2>/dev/null)" ||
+        REPLY="$(command git rev-parse --short HEAD 2>/dev/null)" || REPLY=''
 }
 
-
-# use `exec` to parallel run commands and capture stdout into file descriptor
-#   @jov.set-git-info [true|false]
-# first param is whether git is dirty or not (`true` or `false`), 
-# if first param is not set, will try to read by exec
 @jov.set-git-info() {
-    local is_dirty="$1"
-
-    local dirty_fd branch_fd action_fd
-
-    if [[ -z ${is_dirty} ]]; then
-        exec {dirty_fd}<> <(@jov.judge-git-dirty)
-    fi
-
-    exec {branch_fd}<> <(@jov.git-branch)
-    exec {action_fd}<> <(@jov.git-action-prompt)
-
-    # read and close file descriptors
-    local git_branch="$(<& ${branch_fd})"
-    local git_action="$(<& ${action_fd})"
-    exec {branch_fd}>& -
-    exec {action_fd}>& -
-
-    if [[ -n ${dirty_fd} ]]; then
-        is_dirty="$(<& ${dirty_fd})"
-        exec {dirty_fd}>& -
-    fi
+    local is_dirty=${1%%:*} git_branch=${1#*:}
 
     local git_state='' state_color='' git_dirty_status=''
  
@@ -1665,18 +1698,17 @@ typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
 
     git_dirty_status="${JOVIAL_PALETTE[${state_color}]}${JOVIAL_SYMBOL[git.${git_state}]}"
 
-    jovial_parts[git-info]="${JOVIAL_AFFIXES[git-info.prefix]}${JOVIAL_PALETTE[git]}${git_branch}${git_action}${JOVIAL_AFFIXES[git-info.suffix]}${git_dirty_status}"
+    jovial_parts[git-info]="${JOVIAL_AFFIXES[git-info.prefix]}${JOVIAL_PALETTE[git]}${git_branch}${JOVIAL_AFFIXES[git-info.suffix]}${git_dirty_status}"
 
     jovial_part_lengths[git-info]=$((
         ${#JOVIAL_SYMBOL[git.${git_state}]}
         + ${jovial_affix_lengths[git-info]}
         + ${#git_branch}
-        + ${#git_action}
     ))
 
     local has_changed=false
 
-    if [[ ${jovial_parts[git-info]} != ${jovial_previous_parts[git-info]} ]]; then
+    if [[ ${jovial_parts[git-info]} != ${jovial_previous_parts[git-info]} || $jovial_is_git_dirty != $is_dirty ]]; then
         has_changed=true
     fi
 
@@ -1691,14 +1723,28 @@ typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
 
 
 @jov.async-git-check() {
-    if [[ -z ${jovial_rev_git_dir} ]]; then return; fi
-
-    # use cached prompt part for render, and try to update as async
+    local REPLY
+    local -i jovial_show_git=$(( ${JOVIAL_PROMPT_ORDER[(I)git-info]} && ${JOVIAL_PROMPT_PRIORITY[(I)git-info]} ))
+    local -i jovial_need_status=0
+    if [[ ${JOVIAL_SYMBOL[arrow.git-clean]} != ${JOVIAL_SYMBOL[arrow.git-dirty]} ]] ||
+        { (( jovial_show_git )) && [[ -n ${JOVIAL_SYMBOL[git.clean]}${JOVIAL_SYMBOL[git.dirty]} ]]; }; then
+        jovial_need_status=1
+    else
+        @jov.cancel-job git-info
+        (( jovial_show_git )) || return 0
+        # A branch-only prompt needs no Git process for an attached HEAD.
+        if @jov.git-head; then
+            jovial_branch_only=$REPLY
+            @jov.git-action-prompt
+            jovial_branch_only+=$REPLY
+            return 0
+        fi
+    fi
 
     jovial_parts[git-info]="${jovial_previous_parts[git-info]}"
     jovial_part_lengths[git-info]="${jovial_previous_lengths[git-info]}"
 
-    @jov.async 'git-info' @jov.judge-git-dirty @jov.set-git-info
+    @jov.async git-info @jov.git-probe @jov.set-git-info
 }
 
 # `EPOCHSECONDS` is setup in zsh/datetime module
@@ -1746,8 +1792,16 @@ add-zsh-hook preexec @jov.exec-timestamp
     # CONCURRENTLY with the theme-mode harvest below; their workers bake
     # palette tokens -- not colors -- so forking before the palette is applied
     # is safe (their callbacks colorize at compose time, always post-apply)
-    @jov.async-dev-env-detect
-    @jov.async-git-check
+    local jovial_missing_runtime=''
+    if (( ${JOVIAL_PROMPT_ORDER[(I)dev-env]} && ${JOVIAL_PROMPT_PRIORITY[(I)dev-env]} )); then
+        @jov.async-dev-env-detect
+    elif [[ -n ${jovial_async_jobs[dev-env]-} ]]; then
+        @jov.cancel-job dev-env
+    fi
+    local jovial_branch_only='' jovial_rev_git_dir=${GIT_DIR:-$jovial_rev_git_dir}
+    if [[ -n $jovial_rev_git_dir ]]; then
+        @jov.async-git-check
+    fi
 
     if (( jovial_theme_detect_pending )); then
         # resolve light/dark theme mode and redirect `JOVIAL_PALETTE` before
@@ -1767,9 +1821,12 @@ add-zsh-hook preexec @jov.exec-timestamp
         jovial_theme_detect_pending=0
     fi
 
+    [[ -z $jovial_branch_only ]] || @jov.set-git-info "false:$jovial_branch_only"
+    [[ -z $jovial_missing_runtime ]] || @jov.missing-dev-env "$jovial_missing_runtime"
+
     # spend whatever remains of the budget racing the parallel probes: their
     # callbacks compose parts with the palette and affixes just applied above
-    if (( first_paint_deadline )); then
+    if (( first_paint_deadline && ${#jovial_async_jobs} )); then
         @jov.first-paint-window ${first_paint_deadline}
     fi
 
@@ -1786,7 +1843,7 @@ add-zsh-hook precmd @jov.prompt-prepare
 
 
 
-@jovial-prompt() {
+@jov.render-prompt() {
     local -A prompts=(
         margin-line ''
         host ''
@@ -1805,7 +1862,9 @@ add-zsh-hook precmd @jov.prompt-prepare
     local -i total_length=$(( 1 + ${#JOVIAL_SYMBOL[corner.top]} ))
 
     local key=''
+    local prompt_is_empty=true
     for key in ${JOVIAL_PROMPT_PRIORITY[@]}; do
+        (( ${JOVIAL_PROMPT_ORDER[(Ie)$key]} )) || continue
         local -i part_length=${jovial_part_lengths[${key}]}
         local prompt_part="${jovial_parts[${key}]}"
 
@@ -1823,11 +1882,11 @@ add-zsh-hook precmd @jov.prompt-prepare
                     continue
                 fi
             fi
-        elif (( total_length + part_length > COLUMNS )) && [[ ${prompt_is_emtpy} == false ]] ; then
+        elif (( total_length + part_length > COLUMNS )) && [[ ${prompt_is_empty} == false ]] ; then
             break
         fi
         
-        prompt_is_emtpy=false
+        prompt_is_empty=false
 
         total_length+=${part_length}
         prompts[${key}]="${sgr_reset}${prompt_part}"
@@ -1851,12 +1910,24 @@ add-zsh-hook precmd @jov.prompt-prepare
     local corner_top="${prompts[margin-line]}${JOVIAL_PALETTE[normal]}${JOVIAL_SYMBOL[corner.top]}"
     local corner_bottom="${sgr_reset}${JOVIAL_PALETTE[normal]}${JOVIAL_SYMBOL[corner.bottom]}"
 
-    echo "${corner_top}${(j..)ordered_parts}${prompts[current-time]}"
-    echo "${corner_bottom}${prompts[typing]}${prompts[venv]} ${sgr_reset}"
+    local top="${corner_top}${(j..)ordered_parts}${prompts[current-time]}"
+    local bottom="${corner_bottom}${prompts[typing]}${prompts[venv]} ${sgr_reset}"
+    jovial_rendered="${(g::)top}"$'\n'"${(g::)bottom}"
+    (( 1 ))
 }
 
+@jovial-prompt() {
+    @jov.render-prompt
+    print -r -- "$jovial_rendered"
+}
 
-PROMPT='$(@jovial-prompt)'
+# ZLE expands PROMPT again on resize and reset-prompt. A math function runs
+# in the current shell, so the width and clock stay live without $(...)'s fork.
+# zsh 5.9, functions -M: https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html#index-functions
+typeset -g jovial_rendered=''
+functions +M jovial_render 2>/dev/null || :
+functions -M jovial_render 0 0 @jov.render-prompt
+PROMPT='${${:-$((jovial_render()))}:+$jovial_rendered}'
 
 # start terminal background detection as early as possible: the OSC query
 # round-trip overlaps the rest of `~/.zshrc`, and the reply is harvested at
