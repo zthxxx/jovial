@@ -121,7 +121,7 @@ typeset -gA JOVIAL_PALETTE_DARK=(
     # git status info (dirty or clean / rebase / merge / cherry-pick)
     git '%F{159}'
 
-    # virtual env activate prompt for python
+    # virtual env activate prompt for tool
     venv '%F{159}'
 
     # current time when prompt render, pin at end-of-line
@@ -151,6 +151,10 @@ typeset -gA JOVIAL_PALETTE_DARK=(
     dev-env.golang '%F{086}'
     dev-env.python '%F{123}'
     dev-env.php '%F{105}'
+    dev-env.bun '%F{223}'
+    dev-env.java '%F{215}'
+    dev-env.rust '%F{209}'
+    dev-env.terraform '%F{147}'
 )
 
 # colors for a light terminal background
@@ -171,7 +175,7 @@ typeset -gA JOVIAL_PALETTE_LIGHT=(
     # git status info (dirty or clean / rebase / merge / cherry-pick)
     git '%F{75}'
 
-    # virtual env activate prompt for python
+    # virtual env activate prompt for tool
     venv '%F{30}'
 
     # current time when prompt render, pin at end-of-line
@@ -201,6 +205,10 @@ typeset -gA JOVIAL_PALETTE_LIGHT=(
     dev-env.golang '%F{30}'
     dev-env.python '%F{25}'
     dev-env.php '%F{56}'
+    dev-env.bun '%F{130}'
+    dev-env.java '%F{166}'
+    dev-env.rust '%F{124}'
+    dev-env.terraform '%F{55}'
 )
 
 # backward-compatible override slot (the pre-v2.6 single palette).
@@ -928,7 +936,7 @@ typeset -gA jovial_async_callbacks=()
     # probes on the first prompt). the callback substitutes tokens with the
     # palette actually in effect at compose time (`@jov.detokenize-palette`),
     # so job start order and palette readiness are fully decoupled.
-    if [[ $handler == @jov.dev-env-detect ]]; then
+    if [[ $handler == @jov.run-detectors ]]; then
         local key
         for key in ${(k)JOVIAL_PALETTE_DARK} ${(k)JOVIAL_PALETTE_LIGHT} ${(k)JOVIAL_PALETTE}; do
             JOVIAL_PALETTE[$key]="<%jov:$key%>"
@@ -1072,6 +1080,7 @@ typeset -g jovial_pending_branch=''
     jovial_part_lengths[git-info]=0
     jovial_part_lengths[dev-env]=0
     jovial_is_git_dirty=false
+    jovial_marker_stamp=
     if @jov.rev-parse-find .git; then
         jovial_rev_git_dir="$REPLY/.git"
         # Linked worktrees and submodules use a gitfile rather than a directory.
@@ -1179,28 +1188,47 @@ typeset -gA jovial_affix_templates=()
     fi
 }
 
-@jov.set-venv-info() {
-    : 'for python venv or virtualenv or miniconda'
+@jov.python-environment() {
+    local name=${CONDA_DEFAULT_ENV-}
+    [[ -n $name && $name != base ]] || name=${VIRTUAL_ENV-}
+    [[ -n $name && $name != base ]] || return 1
+    REPLY=${name:t}
+}
 
-    local venv_name=""
+# Terraform v1.14.0, WorkspaceOverridden and DefaultWorkspaceFile:
+# https://github.com/hashicorp/terraform/blob/v1.14.0/internal/command/meta.go#L735-L765
+# https://github.com/hashicorp/terraform/blob/v1.14.0/internal/backend/local/backend.go
+@jov.terraform-workspace() {
+    REPLY=${TF_WORKSPACE-}
+    [[ -z $REPLY ]] || return 0
+    [[ -n $1 || ( ${TF_DATA_DIR-} == /* && -f $TF_DATA_DIR/environment ) ]] || return 1
 
-    if [[ -n ${CONDA_DEFAULT_ENV} && ${CONDA_DEFAULT_ENV} != "base"  ]]; then
-        # for miniconda
-        # need set `conda config --set changeps1 false` to avoid conda auto set prompt
-        # `${...:t}` means basename of the path
-        venv_name="${CONDA_DEFAULT_ENV:t}"
-
-    elif [[ -n ${VIRTUAL_ENV} && ${VIRTUAL_ENV} != "base" ]]; then
-        # for python venv or virtualenv
-        # need set VIRTUAL_ENV_DISABLE_PROMPT to avoid python venv auto set prompt
-        # `${...:t}` means basename of the path
-        venv_name="${VIRTUAL_ENV:t}"
+    local data=${TF_DATA_DIR:-.terraform} workspace='' root=${1:h}
+    [[ $1 != */"$data"/environment ]] || root=${1%/"$data"/environment}
+    [[ $data == /* ]] || data="$root/$data"
+    if [[ -f $data/environment && -r $data/environment ]]; then
+        # Terraform writes the name without a trailing newline.
+        read -r workspace < "$data/environment" || :
     fi
+    REPLY=${workspace:-default}
+}
 
-    if [[ -z ${venv_name} ]]; then
-        jovial_parts[venv]=''
-    else
-        jovial_parts[venv]="${JOVIAL_AFFIXES[venv.prefix]}${JOVIAL_PALETTE[venv]}${venv_name}${JOVIAL_AFFIXES[venv.suffix]}"
+@jov.set-venv-info() {
+    local detector getter REPLY
+    local -a names=()
+    for detector in "${JOVIAL_DEV_ENV_DETECT_FUNCS[@]}"; do
+        getter=${JOVIAL_TOOL_ENV_FUNCS[$detector]-}
+        [[ -n $getter ]] || continue
+        REPLY=''
+        if "$getter" "${jovial_dev_hits[$detector]-}" && [[ -n $REPLY ]]; then
+            # Environment names are data, not Zsh prompt escapes.
+            REPLY=${REPLY//\\/\\\\}
+            names+=("${REPLY//\%/%%}")
+        fi
+    done
+    jovial_parts[venv]=''
+    if (( ${#names} )); then
+        jovial_parts[venv]="${JOVIAL_AFFIXES[venv.prefix]}${JOVIAL_PALETTE[venv]}${(j:, :)names}${JOVIAL_AFFIXES[venv.suffix]}"
     fi
 }
 
@@ -1374,139 +1402,276 @@ typeset -gA jovial_affix_templates=()
 
 
 
-# Built-ins receive the matched file from the preflight; direct callers can
-# still invoke an individual detector without running the full detection list.
-@jov.prompt-node-version() {
-    local REPLY
-    [[ -n ${1-} ]] || @jov.rev-parse-find package.json || return 1
-    if @jov.iscommand node; then
-        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.node]}node $(\node -v)"
-    else
-        @jov.missing-dev-env Nodejs print
-    fi
-}
-
-@jov.prompt-golang-version() {
-    local REPLY
-    [[ -n ${1-} ]] || @jov.rev-parse-find go.mod || return 1
-    if @jov.iscommand go; then
-        local version="$(\go version)"
-        # go version go1.7.4 linux/amd64
-        version=${version#* go}
-        version=${version%% *}
-        [[ $version == <->.<->.<-> ]] || return 1
-        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.golang]}Golang $version"
-    else
-        @jov.missing-dev-env Golang print
-    fi
-}
-
-# http://php.net/manual/en/reserved.constants.php
-@jov.prompt-php-version() {
-    local REPLY
-    [[ -n ${1-} ]] || @jov.rev-parse-find composer.json || return 1
-    if @jov.iscommand php; then
-        local version="$(\php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "." . PHP_RELEASE_VERSION . "\n";')"
-        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.php]}php $version"
-    else
-        @jov.missing-dev-env php print
-    fi
-}
-
-@jov.prompt-python-version() {
-    local REPLY marker=${1-}
-    if [[ -z $marker ]]; then
-        if [[ -n ${VIRTUAL_ENV-} ]] && @jov.rev-parse-find venv; then
-            marker="$REPLY/venv"
-        else
-            @jov.rev-parse-find requirements.txt || return 1
-        fi
-    fi
-    if [[ $marker == */venv ]]; then
-        local version="$("$marker/bin/python" --version 2>&1)"
-    elif @jov.iscommand python; then
-        local version="$(\python --version 2>&1)"
-    elif @jov.iscommand python3; then
-        local version="$(\python3 --version 2>&1)"
-    else
-        @jov.missing-dev-env Python print
-        return
-    fi
-    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.python]}$version"
-}
-
+# The first matching version wins. Environment labels use the same order
+# independently, even when the first line omits the runtime segment.
 typeset -ga JOVIAL_DEV_ENV_DETECT_FUNCS=(
+    @jov.prompt-bun-version
     @jov.prompt-node-version
     @jov.prompt-golang-version
     @jov.prompt-python-version
     @jov.prompt-php-version
+    @jov.prompt-java-version
+    @jov.prompt-rust-version
+    @jov.prompt-terraform-version
 )
 
-typeset -gA jovial_dev_env_markers=(
-    @jov.prompt-node-version package.json
-    @jov.prompt-golang-version go.mod
-    @jov.prompt-python-version requirements.txt
-    @jov.prompt-php-version composer.json
+# Space-separated literal filenames. Unlisted custom functions still run in
+# isolation without a marker. Bun v1.2+ uses bun.lock in place of bun.lockb.
+# https://bun.com/docs/pm/lockfile
+typeset -gA JOVIAL_DEV_ENV_MARKERS=(
+    @jov.prompt-bun-version       'bun.lock bun.lockb bunfig.toml'
+    @jov.prompt-node-version      package.json
+    @jov.prompt-golang-version    go.mod
+    @jov.prompt-python-version    requirements.txt
+    @jov.prompt-php-version       composer.json
+    @jov.prompt-java-version      'pom.xml build.gradle build.gradle.kts settings.gradle settings.gradle.kts .java-version'
+    @jov.prompt-rust-version      'Cargo.toml rust-toolchain.toml rust-toolchain'
+    @jov.prompt-terraform-version .terraform.lock.hcl
 )
 
-# Search each directory once, then apply detector priority independently of
-# marker depth. In particular, an active venv wins over requirements.txt.
-@jov.scan-dev-env() {
-    local detector marker dir=$PWD
-    local -a markers=()
-    local -i custom=0
+typeset -gA JOVIAL_TOOL_ENV_FUNCS=(
+    @jov.prompt-python-version    @jov.python-environment
+    @jov.prompt-terraform-version @jov.terraform-workspace
+)
+
+typeset -gA jovial_dev_hits=() jovial_cached_markers=()
+typeset -g jovial_marker_stamp=''
+# Load only zstat so the module does not shadow the system stat command.
+zmodload -F zsh/stat b:zstat 2>/dev/null || :
+
+# Cache only marker paths, never versions or active environments. zstat's
+# integer mtime cannot distinguish changes within a second, so do not reuse
+# a scan until every directory has been stable for at least that tick.
+# Zsh 5.9 https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html#The-zsh_002fstat-Module
+@jov.marker-stamp() {
+    local -a times
+    (( ${+builtins[zstat]} && ${#jovial_search_dirs} )) || return 1
+    zstat -A times +mtime "${jovial_search_dirs[@]}" || return 1
+    (( ! ${times[(Ie)$EPOCHSECONDS]} )) || return 1
+    REPLY="${(j:,:)times} $PWD $HOME ${VIRTUAL_ENV-} $jovial_show_runtime"
+    REPLY+=" ${(qq)JOVIAL_DEV_ENV_DETECT_FUNCS} ${(kvqq)JOVIAL_DEV_ENV_MARKERS} ${(kvqq)JOVIAL_TOOL_ENV_FUNCS}"
+}
+
+# Terraform supports arbitrary *.tf and *.tf.json filenames. Stop at one hit.
+# https://developer.hashicorp.com/terraform/language/files
+# Zsh 5.9 Y1, https://zsh.sourceforge.io/Doc/Release/Expansion.html#Glob-Qualifiers
+@jov.terraform-file() {
+    setopt local_options glob bare_glob_qual no_sh_glob no_glob_dots case_glob
+    local -a files=( "$1"/*.(tf|tf.json)(N-.Y1) )
+    REPLY=${files[1]-}
+    [[ -n $REPLY ]]
+}
+
+@jov.find-markers() {
+    local detector marker dir REPLY
+    local -a pending=()
+    jovial_cached_markers=()
     for detector in "${JOVIAL_DEV_ENV_DETECT_FUNCS[@]}"; do
-        marker=${jovial_dev_env_markers[$detector]-}
-        if [[ -z $marker ]]; then
-            custom=1
-            continue
+        if (( ! jovial_show_runtime )); then
+            [[ -n ${JOVIAL_TOOL_ENV_FUNCS[$detector]-} ]] || continue
+            [[ $detector != @jov.prompt-python-version ]] || continue
         fi
-        markers+=("$marker")
-        if [[ $marker == requirements.txt && -n ${VIRTUAL_ENV-} ]]; then
-            markers+=(venv)
-        fi
+        [[ -n ${JOVIAL_DEV_ENV_MARKERS[$detector]-} ]] && pending+=("$detector")
     done
 
-    # A match for the leading detector can stop the walk, except that an
-    # active venv outranks requirements.txt and Go can return no version.
-    local first=${jovial_dev_env_markers[${JOVIAL_DEV_ENV_DETECT_FUNCS[1]}]-}
-    if [[ $first == requirements.txt && -n ${VIRTUAL_ENV-} ]]; then
-        first=venv
-    fi
-    while (( ${#markers} )) && [[ $dir != "$HOME" && ${dir:h} != / ]]; do
-        for marker in "${markers[@]}"; do
-            if [[ -z ${jovial_dev_hits[$marker]-} && -e $dir/$marker ]]; then
-                jovial_dev_hits[$marker]="$dir/$marker"
-                [[ $marker == "$first" && $first != go.mod ]] && break 2
+    # The nearest match wins within each tool. An active Python venv
+    # outranks requirements.txt even when the latter is nearer.
+    for dir in "${jovial_search_dirs[@]}"; do
+        (( ${#pending} )) || break
+        for detector in "${pending[@]}"; do
+            if [[ $detector == @jov.prompt-python-version && -n ${VIRTUAL_ENV-} && -d $dir/venv ]]; then
+                jovial_cached_markers[$detector]="$dir/venv"
+            else
+                [[ -z ${jovial_cached_markers[$detector]-} ]] || continue
+                for marker in ${(s: :)JOVIAL_DEV_ENV_MARKERS[$detector]}; do
+                    if [[ -f $dir/$marker ]]; then
+                        jovial_cached_markers[$detector]="$dir/$marker"
+                        break
+                    fi
+                done
+                if [[ $detector == @jov.prompt-terraform-version && -z ${jovial_cached_markers[$detector]-} ]] &&
+                    @jov.terraform-file "$dir"; then
+                    jovial_cached_markers[$detector]=$REPLY
+                fi
+                [[ -n ${jovial_cached_markers[$detector]-} ]] || continue
+                [[ $detector == @jov.prompt-python-version && -n ${VIRTUAL_ENV-} ]] && continue
             fi
+            pending=( "${(@)pending:#${(b)detector}}" )
         done
+    done
+}
+
+@jov.scan-dev-env() {
+    local detector dir=$PWD REPLY
+    local -a jovial_search_dirs=()
+    jovial_dev_hits=()
+    (( ${#JOVIAL_DEV_ENV_DETECT_FUNCS} )) || return 0
+    while [[ $dir != "$HOME" && ${dir:h} != / && -d $dir ]]; do
+        jovial_search_dirs+=("$dir")
         dir=${dir:h}
     done
 
-    (( custom || ${#jovial_dev_hits} )) || return 1
-    if [[ -n ${jovial_dev_hits[venv]-} ]]; then
-        jovial_dev_hits[requirements.txt]=${jovial_dev_hits[venv]}
+    if ! @jov.marker-stamp || [[ $REPLY != "$jovial_marker_stamp" ]]; then
+        jovial_marker_stamp=$REPLY
+        @jov.find-markers
+    fi
+    jovial_dev_hits=( "${(@kv)jovial_cached_markers}" )
+
+    # A nested data directory changes independently of the project root.
+    # An absolute TF_DATA_DIR alone cannot identify a particular project.
+    local data=${TF_DATA_DIR:-.terraform}
+    if (( ${JOVIAL_DEV_ENV_DETECT_FUNCS[(I)@jov.prompt-terraform-version]} )) && [[ $data != /* ]]; then
+        for dir in "${jovial_search_dirs[@]}"; do
+            [[ $dir != "${jovial_dev_hits[@jov.prompt-terraform-version]:h}" ]] || break
+            if [[ -f $dir/$data/environment ]]; then
+                jovial_dev_hits[@jov.prompt-terraform-version]="$dir/$data/environment"
+                break
+            fi
+        done
     fi
     for detector in "${JOVIAL_DEV_ENV_DETECT_FUNCS[@]}"; do
-        marker=${jovial_dev_env_markers[$detector]-}
-        if [[ -z $marker || -n ${jovial_dev_hits[$marker]-} ]]; then
+        if [[ -z ${JOVIAL_DEV_ENV_MARKERS[$detector]-} || -n ${jovial_dev_hits[$detector]-} ]]; then
             jovial_dev_candidates+=("$detector")
         fi
     done
-    (( ${#jovial_dev_candidates} ))
 }
 
-@jov.dev-env-detect() {
-    if (( ! ${+jovial_dev_candidates} )); then
-        local -a jovial_dev_candidates=()
-        local -A jovial_dev_hits=()
-        @jov.scan-dev-env || return 0
+# Built-ins receive the executable selected by the preflight. A custom
+# detector keeps its original no-argument, stdout-based interface.
+typeset -gA jovial_dev_commands=(
+    @jov.prompt-bun-version bun
+    @jov.prompt-node-version node
+    @jov.prompt-golang-version go
+    @jov.prompt-python-version python
+    @jov.prompt-php-version php
+    @jov.prompt-java-version java
+    @jov.prompt-rust-version rustc
+    @jov.prompt-terraform-version terraform
+)
+typeset -gA jovial_dev_labels=(
+    bun Bun node Nodejs go Golang python Python php php
+    java Java rustc Rust terraform Terraform
+)
+
+@jov.runtime-command() {
+    local cmd=${jovial_dev_commands[$1]} marker=${jovial_dev_hits[$1]-}
+    REPLY=$cmd
+    if [[ $cmd == python ]]; then
+        if [[ $marker == */venv ]]; then
+            REPLY="$marker/bin/python"
+            [[ -x $REPLY ]]
+            return
+        fi
+        @jov.iscommand python && return 0
+        REPLY=python3
     fi
-    local detector marker segment
+    @jov.iscommand "$REPLY"
+}
+
+@jov.prompt-node-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-node-version; return; fi
+    local version
+    version=$("$1" -v 2>/dev/null) || return 1
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.node]}node $version"
+}
+
+@jov.prompt-golang-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-golang-version; return; fi
+    local version
+    version=$("$1" version 2>/dev/null) || return 1
+    version=${version#* go}
+    version=${version%% *}
+    [[ $version == <->.<->.<-> ]] || return 1
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.golang]}Golang $version"
+}
+
+@jov.prompt-php-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-php-version; return; fi
+    local version
+    version=$("$1" -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "." . PHP_RELEASE_VERSION;' 2>/dev/null) || return 1
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.php]}php $version"
+}
+
+@jov.prompt-python-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-python-version; return; fi
+    local version
+    version=$("$1" --version 2>&1) || return 1
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.python]}$version"
+}
+
+@jov.prompt-bun-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-bun-version; return; fi
+    local version
+    version=$("$1" --version 2>/dev/null) || return 1
+    [[ $version == <->.<->.<->* ]] || return 1
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.bun]}Bun $version"
+}
+
+@jov.prompt-java-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-java-version; return; fi
+    # java -version writes its banner to stderr, sometimes after JVM options.
+    # https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html
+    local banner line version
+    banner=$("$1" -version 2>&1) || return 1
+    for line in "${(@f)banner}"; do
+        [[ $line == (openjdk|java)' version "'*'"'* ]] || continue
+        version=${line#*\"}
+        version=${version%%\"*}
+        print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.java]}Java $version"
+        return 0
+    done
+    return 1
+}
+
+@jov.prompt-rust-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-rust-version; return; fi
+    local version
+    # A prompt must never ask rustup to install a project toolchain.
+    # https://rust-lang.github.io/rustup/environment-variables.html
+    version=$(RUSTUP_AUTO_INSTALL=0 "$1" --version 2>/dev/null) || return 1
+    [[ $version == 'rustc '* ]] || return 1
+    version=${version#rustc }
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.rust]}Rust ${version%% *}"
+}
+
+@jov.prompt-terraform-version() {
+    if (( ! $# )); then @jov.single-version @jov.prompt-terraform-version; return; fi
+    # Suppress Terraform's network version check only in the child.
+    # https://developer.hashicorp.com/terraform/cli/commands#upgrade-and-security-bulletin-checks
+    local version
+    version=$(CHECKPOINT_DISABLE=1 "$1" version 2>/dev/null) || return 1
+    [[ $version == 'Terraform v'* ]] || return 1
+    version=${version#Terraform v}
+    print -r -- "${JOVIAL_PALETTE[conj.]}using ${JOVIAL_PALETTE[dev-env.terraform]}Terraform ${version%%$'\n'*}"
+}
+
+@jov.single-version() {
+    local -a JOVIAL_DEV_ENV_DETECT_FUNCS=( "$1" )
+    @jov.dev-env-detect
+}
+
+# Standalone calls, including calls from a custom detector, must not
+# inherit a surrounding worker's candidate list or mutate its marker cache.
+@jov.dev-env-detect() {
+    local -a jovial_dev_candidates=()
+    local -A jovial_dev_hits=() jovial_cached_markers=()
+    local -i jovial_show_runtime=1
+    local jovial_marker_stamp='' jovial_first_exe=''
+    @jov.scan-dev-env
+    @jov.run-detectors
+}
+
+@jov.run-detectors() {
+    local detector segment REPLY
     for detector in "${jovial_dev_candidates[@]}"; do
-        marker=${jovial_dev_env_markers[$detector]-}
-        if [[ -n $marker ]]; then
-            "$detector" "${jovial_dev_hits[$marker]}" && return 0
+        if [[ -n ${jovial_dev_commands[$detector]-} ]]; then
+            if [[ -n $jovial_first_exe && $detector == ${jovial_dev_candidates[1]} ]]; then
+                REPLY=$jovial_first_exe
+            elif ! @jov.runtime-command "$detector"; then
+                @jov.missing-dev-env "${jovial_dev_labels[${jovial_dev_commands[$detector]}]}" print
+                return
+            fi
+            "$detector" "$REPLY" && return 0
         else
             # A custom detector may print nothing and may change shell state.
             segment=$("$detector") || :
@@ -1516,6 +1681,7 @@ typeset -gA jovial_dev_env_markers=(
             fi
         fi
     done
+    return 1
 }
 
 @jov.set-dev-env-info() {
@@ -1565,30 +1731,19 @@ typeset -gA jovial_dev_env_markers=(
 }
 
 @jov.async-dev-env-detect() {
-    # zpty forks the current shell, including the scan's dynamically scoped
-    # results. The worker never has to re-scan or fork a shell per built-in.
     local -a jovial_dev_candidates=()
-    local -A jovial_dev_hits=()
-    jovial_missing_runtime=''
-    if (( ${#JOVIAL_DEV_ENV_DETECT_FUNCS} )) && @jov.scan-dev-env; then
-        # The first candidate decides whether any external work is needed.
-        # Render a missing runtime after the first palette and affixes settle.
-        case ${jovial_dev_candidates[1]} in
-            @jov.prompt-node-version) @jov.iscommand node || jovial_missing_runtime=Nodejs ;;
-            @jov.prompt-golang-version) @jov.iscommand go || jovial_missing_runtime=Golang ;;
-            @jov.prompt-php-version) @jov.iscommand php || jovial_missing_runtime=php ;;
-            @jov.prompt-python-version)
-                if [[ -n ${jovial_dev_hits[venv]-} ]]; then
-                    [[ -x ${jovial_dev_hits[venv]}/bin/python ]] || jovial_missing_runtime=Python
-                else
-                    @jov.iscommand python || @jov.iscommand python3 || jovial_missing_runtime=Python
-                fi
-                ;;
-        esac
-        if [[ -z ${jovial_missing_runtime-} ]]; then
+    local first jovial_first_exe REPLY
+    @jov.scan-dev-env
+    if (( jovial_show_runtime && ${#jovial_dev_candidates} )); then
+        first=${jovial_dev_candidates[1]}
+        if [[ -n ${jovial_dev_commands[$first]-} ]] && ! @jov.runtime-command "$first"; then
+            jovial_missing_runtime=${jovial_dev_labels[${jovial_dev_commands[$first]}]}
+        else
+            # zpty inherits the candidate list and executable from this scope.
+            jovial_first_exe=$REPLY
             jovial_parts[dev-env]="${jovial_previous_parts[dev-env]}"
             jovial_part_lengths[dev-env]="${jovial_previous_lengths[dev-env]}"
-            @jov.async dev-env @jov.dev-env-detect @jov.set-dev-env-info
+            @jov.async dev-env @jov.run-detectors @jov.set-dev-env-info
             return
         fi
     fi
@@ -1823,11 +1978,8 @@ add-zsh-hook preexec @jov.exec-timestamp
     # Race Git and runtime probes with theme detection. Callbacks apply
     # colors only after the active palette has been resolved.
     local jovial_missing_runtime=''
-    if (( ${JOVIAL_PROMPT_ORDER[(I)dev-env]} && ${JOVIAL_PROMPT_PRIORITY[(I)dev-env]} )); then
-        @jov.async-dev-env-detect
-    elif [[ -n ${jovial_async_jobs[dev-env]-} ]]; then
-        @jov.cancel-job dev-env
-    fi
+    local -i jovial_show_runtime=$(( ${JOVIAL_PROMPT_ORDER[(I)dev-env]} && ${JOVIAL_PROMPT_PRIORITY[(I)dev-env]} ))
+    @jov.async-dev-env-detect
     local jovial_branch_only='' jovial_rev_git_dir=${GIT_DIR:-$jovial_rev_git_dir}
     if [[ -n $jovial_rev_git_dir ]]; then
         @jov.async-git-check

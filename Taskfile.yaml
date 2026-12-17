@@ -46,6 +46,7 @@ tasks:
       - zsh dev/unit/theme-unit-test.zsh
       - zsh dev/unit/colorfgbg-test.zsh
       - zsh -f dev/unit/dev-env-test.zsh
+      - zsh -f dev/unit/tool-environment-test.zsh
       - zsh -f dev/unit/plugin-load-test.zsh
       - zsh -f dev/unit/prompt-render-test.zsh
       - zsh -f dev/unit/git-prompt-test.zsh

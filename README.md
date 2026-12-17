@@ -96,19 +96,27 @@ Note that all git states will be **updated asynchronously**, so this theme is **
 
 ### Development Environment Detection
 
-It will detect and show your development programming language and version in the current working directory, 
-
-support Python, Conda, NodeJs, Golang, PHP out-of-box, such as:
+Jovial shows the first matching tool version on line one. It recognizes
+Bun, Node.js, Go, Python, PHP, Java, Rust and Terraform.
 
 <p align="center">
   <img src="./docs/jovial-develop-env-detect.png" alt="jovial-develop-env-detect" width="740">
 </p>
 
-#### venv environment for Python:
+#### Active tool environments
 
-Support detecting the `venv`, `virtualenv`, `conda` environment activated by default.
+Line two shows active environments together. If you use Python scripts to
+manage infrastructure, you can see both your virtual environment and the
+Terraform workspace before you run a command.
 
-For `conda` (miniconda), you need set `conda config --set changeps1 false` to avoid conda auto change the theme's prompt.
+```text
+╭─[dev] as alice in ~/infra using Terraform 1.14.0
+╰──➤ (.venv, staging) terraform plan
+```
+
+You can [reorder the tools](https://jovial.zthxxx.me/#customization) to put
+the workspace first. For Conda, run `conda config --set changeps1 false`
+to keep Conda from adding its own prompt.
 
 ### Show Execution Elapsed Time
 
@@ -370,7 +378,7 @@ JOVIAL_PALETTE_DARK=(
     # git status info (dirty or clean / rebase / merge / cherry-pick)
     git '%F{159}'
 
-    # virtual env activate prompt for python
+    # virtual env activate prompt for tool
     venv '%F{159}'
 
     # current time when prompt render, pin at end-of-line
@@ -400,6 +408,10 @@ JOVIAL_PALETTE_DARK=(
     dev-env.golang '%F{086}'
     dev-env.python '%F{123}'
     dev-env.php '%F{105}'
+    dev-env.bun '%F{223}'
+    dev-env.java '%F{215}'
+    dev-env.rust '%F{209}'
+    dev-env.terraform '%F{147}'
 )
 ```
 
@@ -428,6 +440,10 @@ JOVIAL_PALETTE_LIGHT=(
     dev-env.golang '%F{30}'
     dev-env.python '%F{25}'
     dev-env.php '%F{56}'
+    dev-env.bun '%F{130}'
+    dev-env.java '%F{166}'
+    dev-env.rust '%F{124}'
+    dev-env.terraform '%F{55}'
 )
 ```
 
@@ -589,23 +605,75 @@ Set to `-1` if you want to disable displaying the time.
 
 ### Detect Development Environment
 
-Each item in `JOVIAL_DEV_ENV_DETECT_FUNCS` is the name of a function to detect the development environment.
+`JOVIAL_DEV_ENV_DETECT_FUNCS` controls both version priority and the order
+of active environments. Jovial searches the current directory and its
+parents, stopping before your home directory or a top-level directory.
+The default order puts Bun ahead of Node.js because many Bun projects
+also have a `package.json`.
 
-You can append some custom functions for other programming languages (such as Erlang), like this:
+| Detector | Project markers |
+| --- | --- |
+| `@jov.prompt-bun-version` | `bun.lock`, `bun.lockb`, `bunfig.toml` |
+| `@jov.prompt-node-version` | `package.json` |
+| `@jov.prompt-golang-version` | `go.mod` |
+| `@jov.prompt-python-version` | `requirements.txt`, or a `venv` directory when activated |
+| `@jov.prompt-php-version` | `composer.json` |
+| `@jov.prompt-java-version` | `pom.xml`, `build.gradle`, `settings.gradle`, their Gradle Kotlin equivalents, `.java-version` |
+| `@jov.prompt-rust-version` | `Cargo.toml`, `rust-toolchain.toml`, `rust-toolchain` |
+| `@jov.prompt-terraform-version` | `*.tf`, `*.tf.json`, `.terraform.lock.hcl`, or a local workspace file |
+
+To show only Terraform and Python, with the workspace first, put this
+after loading Jovial in `~/.zshrc`:
 
 ```zsh
-# ~/.zshrc
-
-JOVIAL_DEV_ENV_DETECT_FUNCS+=( your-function-name )
+JOVIAL_DEV_ENV_DETECT_FUNCS=(
+    @jov.prompt-terraform-version
+    @jov.prompt-python-version
+)
 ```
 
-Or disable it by setting an empty list:
+This produces `(staging, .venv)` when both are active. Python uses the
+non-base Conda environment or the name of the active virtualenv. Terraform
+uses [`TF_WORKSPACE`](https://developer.hashicorp.com/terraform/cli/config/environment-variables#tf_workspace)
+first, then the `environment` file in `TF_DATA_DIR` (normally `.terraform`).
+In a Terraform project the fallback is `default`. Reading the file picks up
+workspace changes at the next prompt without running `terraform workspace show`.
+
+The existing `venv` color and `venv.prefix` and `venv.suffix` affixes style
+the whole group. Hide `dev-env` in the prompt layout to keep the environments
+without running version commands. Set `JOVIAL_DEV_ENV_DETECT_FUNCS=()` to
+disable both. If you already set an explicit list, add the new detectors
+you want to use.
+
+#### Add your own tool
+
+Register a function that prints a version segment, or prints nothing to let
+the next detector run. Both the project markers and the environment getter
+are optional.
 
 ```zsh
-# ~/.zshrc
+detect-ruby() {
+    local version
+    version=$(ruby --version 2>/dev/null) || return 1
+    version=${version#ruby }
+    print -r -- "using Ruby ${version%% *}"
+}
 
-JOVIAL_DEV_ENV_DETECT_FUNCS=()
+ruby-environment() {
+    REPLY=${RAILS_ENV-}
+}
+
+JOVIAL_DEV_ENV_DETECT_FUNCS+=( detect-ruby )
+JOVIAL_DEV_ENV_MARKERS[detect-ruby]='Gemfile .ruby-version'
+JOVIAL_TOOL_ENV_FUNCS[detect-ruby]=ruby-environment
 ```
+
+`JOVIAL_DEV_ENV_MARKERS` takes space-separated filenames. Without markers,
+the version function runs its own checks in an isolated worker. The
+environment getter runs in the current shell on each prompt, even when
+another tool supplies the version. It receives the matching path as `$1`
+or an empty string. Keep it fast and set `REPLY` to the label or leave it
+empty to hide it.
 
 
 ### Font Recommended
