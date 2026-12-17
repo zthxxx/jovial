@@ -116,3 +116,20 @@ test('configuration cannot introduce extra statements or execute arbitrary expan
   }
   expect(generateConfig({ 'other command': 'ignored' })).toEqual(generateConfig({}))
 })
+
+test('a reordered export places the Terraform workspace before the Python environment', async () => {
+  const settings = {
+    JOVIAL_DEV_ENV_DETECT_FUNCS: '@jov.prompt-terraform-version @jov.prompt-python-version',
+    'JOVIAL_AFFIXES[venv.prefix]': ' [',
+    'JOVIAL_AFFIXES[venv.suffix]': ']',
+    'JOVIAL_PALETTE[venv]': '%F{86}',
+  }
+  expect(await runTheme(`
+    cd /
+    unset CONDA_DEFAULT_ENV TF_DATA_DIR
+    export TF_WORKSPACE=staging VIRTUAL_ENV=/project/.venv
+    ${generateConfig(settings)}
+    @jov.prompt-prepare
+    print -r -- "\${jovial_parts[venv]}"
+  `, '0;15')).toEqual([' [%F{86}staging, .venv]'])
+})

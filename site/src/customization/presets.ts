@@ -1,4 +1,4 @@
-import { groups, type Values } from './options.ts'
+import { groups, runtimeTools, type Values } from './options.ts'
 
 export interface Preset {
   id: string
@@ -46,7 +46,7 @@ function paint(colors: Palette) {
   color('conj.', colors.muted)
   color('typing', colors.typing, true)
   color('normal', colors.normal)
-  for (const language of ['node', 'golang', 'python', 'php']) color('dev-env.' + language, colors.runtime)
+  for (const [name] of runtimeTools) color('dev-env.' + name, colors.runtime)
   return values
 }
 

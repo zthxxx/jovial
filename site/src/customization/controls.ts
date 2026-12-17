@@ -1,4 +1,4 @@
-import { groups, type Option, type Values } from './options.ts'
+import { groups, toolOrder, type Option, type Values } from './options.ts'
 import { colorsPanel } from './colors.ts'
 import { formatPanel } from './format.ts'
 import { orderFields } from './order.ts'
@@ -35,7 +35,8 @@ function layoutPanel(initial: Values, change: (edits: Map<Option, string>) => vo
     panel.append(block)
   }
   section('Prompt sections', 'Drag to reorder. Use the eye to hide a part. In narrow panes, priority runs from left to right.', order!, priority!)
-  section('Languages', 'Jovial shows the first runtime it detects in the current project.', runtimes!)
+  runtimes!.classList.add('tool-order')
+  section('Development tools', 'Show the first matching version. List the active Python environment and Terraform workspace in this order.', runtimes!)
   return panel
 }
 
@@ -52,6 +53,7 @@ export function setupOptions(update: (values: Values) => void) {
   const redo = editor.querySelector<HTMLButtonElement>('#redo')!
   const styles = setupPresets(selectPreset)
   let palette: ReturnType<typeof colorsPanel>
+  let format: ReturnType<typeof formatPanel>
 
   function syncPalette() {
     const choice = history.current[mode.key]
@@ -77,6 +79,7 @@ export function setupOptions(update: (values: Values) => void) {
       const changed = !preset && sections.some(section => section.options.some(option => option !== mode && option.key in values))
       tab.toggleAttribute('data-changed', changed)
     }
+    format.setToolOrder(values[toolOrder.key] ?? toolOrder.initial)
     update(values)
   }
 
@@ -105,7 +108,8 @@ export function setupOptions(update: (values: Values) => void) {
     palette = colorsPanel(colors, edit, initial)
     document.getElementById('options-prompt')!.replaceChildren(layoutPanel(initial, change))
     document.getElementById('options-symbols')!.replaceChildren(symbolsPanel(group('symbols').options, edit, initial))
-    document.getElementById('options-affixes')!.replaceChildren(formatPanel(group('affixes').options, edit, initial))
+    format = formatPanel(group('affixes').options, edit, initial)
+    document.getElementById('options-affixes')!.replaceChildren(format.panel)
     document.getElementById('options-colors')!.replaceChildren(palette.panel)
     if (restore) {
       if (advanced) editor.querySelector<HTMLInputElement>('.format-toggle input')!.click()

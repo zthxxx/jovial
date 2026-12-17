@@ -212,6 +212,10 @@
 .order-item:is([data-part="user"], [data-part$="-golang-version"]) { --tint: light-dark(#285c8e, #a3c8fc); }
 .order-item:is([data-part="path"], [data-part$="-python-version"]) { --tint: light-dark(#815419, #f3cd88); }
 .order-item:is([data-part="git-info"], [data-part$="-php-version"]) { --tint: light-dark(#684894, #c9b4fc); }
+.order-item[data-part$="-bun-version"] { --tint: light-dark(#855614, #f3d9b2); }
+.order-item[data-part$="-java-version"] { --tint: light-dark(#873d19, #ffb778); }
+.order-item[data-part$="-rust-version"] { --tint: light-dark(#923327, #ffa090); }
+.order-item[data-part$="-terraform-version"] { --tint: light-dark(#6242b8, #b4acf9); }
 .order-item button {
   display: grid;
   place-items: center;
@@ -249,6 +253,14 @@
   opacity: .7;
 }
 .muted-items .order-item:is(:hover, :has(:focus-visible)) { opacity: 1; }
+@container (width >= 840px) {
+  #settings > [role=tabpanel], #no-settings { min-height: 310px; }
+  .tool-order .order-items > div:has(+ .muted-items[hidden]) {
+    display: grid;
+    grid-template-columns: repeat(4, 148px);
+  }
+  .tool-order .order-item { justify-content: space-between; }
+}
 @container (width < 784px) {
   .ordered-list { display: block; padding-bottom: 10px; }
   .field-heading { height: 29px; }

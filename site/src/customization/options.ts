@@ -24,12 +24,24 @@ const parts = [
   { value: 'git-info', label: 'Git' },
 ]
 
-const detectors = [
-  { value: '@jov.prompt-node-version', label: 'Node.js' },
-  { value: '@jov.prompt-golang-version', label: 'Go' },
-  { value: '@jov.prompt-python-version', label: 'Python' },
-  { value: '@jov.prompt-php-version', label: 'PHP' },
-]
+// Keep detection order and both palette columns in sync with jovial.zsh-theme.
+export const runtimeTools = [
+  ['bun', 'Bun', '%F{223}', '%F{130}'],
+  ['node', 'Node.js', '%F{120}', '%F{35}'],
+  ['golang', 'Go', '%F{086}', '%F{30}'],
+  ['python', 'Python', '%F{123}', '%F{25}'],
+  ['php', 'PHP', '%F{105}', '%F{56}'],
+  ['java', 'Java', '%F{215}', '%F{166}'],
+  ['rust', 'Rust', '%F{209}', '%F{124}'],
+  ['terraform', 'Terraform', '%F{147}', '%F{55}'],
+] as const
+
+const detectors = runtimeTools.map(([name, label]) => ({ value: '@jov.prompt-' + name + '-version', label }))
+
+export const toolOrder: Option = {
+  key: 'JOVIAL_DEV_ENV_DETECT_FUNCS', label: 'Detection order', kind: 'list',
+  initial: detectors.map(item => item.value).join(' '), choices: detectors,
+}
 
 const prompt: Option[] = [
   {
@@ -42,10 +54,7 @@ const prompt: Option[] = [
   },
   { key: 'JOVIAL_PROMPT_ORDER', label: 'Display order', kind: 'list', initial: 'host user path dev-env git-info', choices: parts },
   { key: 'JOVIAL_PROMPT_PRIORITY', label: 'Width priority', kind: 'list', initial: 'path git-info user host dev-env', choices: parts },
-  {
-    key: 'JOVIAL_DEV_ENV_DETECT_FUNCS', label: 'Detection order', kind: 'list',
-    initial: detectors.map(item => item.value).join(' '), choices: detectors,
-  },
+  toolOrder,
 ]
 
 function fields(variable: string, entries: [string, string, string][]): Option[] {
@@ -77,8 +86,8 @@ const affixes = fields('JOVIAL_AFFIXES', [
   ['git-info.suffix', 'Git suffix', '${JOVIAL_PALETTE[normal]})'],
   ['dev-env.prefix', 'Runtime prefix', ' '],
   ['dev-env.suffix', 'Runtime suffix', ''],
-  ['venv.prefix', 'Virtual environment prefix', ' ${JOVIAL_PALETTE[normal]}('],
-  ['venv.suffix', 'Virtual environment suffix', '${JOVIAL_PALETTE[normal]})'],
+  ['venv.prefix', 'Tool environments prefix', ' ${JOVIAL_PALETTE[normal]}('],
+  ['venv.suffix', 'Tool environments suffix', '${JOVIAL_PALETTE[normal]})'],
   ['exec-elapsed.prefix', 'Elapsed time prefix', ' ${JOVIAL_PALETTE[elapsed]}~'],
   ['exec-elapsed.suffix', 'Elapsed time suffix', ' '],
   ['exit-code.prefix', 'Exit code prefix', ' ${JOVIAL_PALETTE[exit.mark]}exit:'],
@@ -95,7 +104,7 @@ const colors: [string, string, string, string][] = [
   ['git', 'Git branch', '%F{159}', '%F{75}'],
   ['success', 'Success', '%F{040}', '%F{28}'],
   ['error', 'Error', '%F{203}', '%F{160}'],
-  ['venv', 'Virtual environment', '%F{159}', '%F{30}'],
+  ['venv', 'Tool environments', '%F{159}', '%F{30}'],
   ['time', 'Clock', '%F{254}', '%F{242}'],
   ['elapsed', 'Elapsed time', '%F{222}', '%F{130}'],
   ['exit.mark', 'Exit label', '%F{246}', '%F{102}'],
@@ -103,10 +112,8 @@ const colors: [string, string, string, string][] = [
   ['conj.', 'Connecting words', '%F{102}', '%F{102}'],
   ['typing', 'Arrow', '%F{252}', '%F{102}'],
   ['normal', 'Plain text', '%F{252}', '%F{102}'],
-  ['dev-env.node', 'Node.js', '%F{120}', '%F{35}'],
-  ['dev-env.golang', 'Go', '%F{086}', '%F{30}'],
-  ['dev-env.python', 'Python', '%F{123}', '%F{25}'],
-  ['dev-env.php', 'PHP', '%F{105}', '%F{56}'],
+  ...runtimeTools.map(([name, label, dark, light]): [string, string, string, string] =>
+    ['dev-env.' + name, label, dark, light]),
 ]
 
 function palette(id: 'dark' | 'light' | 'shared', label: string): OptionGroup {
@@ -134,8 +141,12 @@ const references = [
   ...colors.map(([key]) => '${JOVIAL_PALETTE[' + key + ']}'),
 ]
 
+// A complete tool order exceeds the text limit. List values are permutations
+// of a fixed set, so the full default order bounds their serialized length.
+export const optionLimit = (option: Option) => option.kind === 'list' ? option.initial.length : 128
+
 export function validateOption(option: Option, value: string): string | undefined {
-  if (value.length > 128) return 'Use a value of 128 characters or fewer.'
+  if (value.length > optionLimit(option)) return 'Use a value of ' + optionLimit(option) + ' characters or fewer.'
   if (/[\p{Cc}\p{Cs}]/u.test(value)) return 'Enter one line without control characters.'
   if (option.kind === 'list' || option.kind === 'select') {
     const items = option.kind === 'list' ? (value ? value.split(' ') : []) : [value]

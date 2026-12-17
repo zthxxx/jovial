@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { withText } from './format.ts'
-import { groups } from './options.ts'
+import { environmentExample, withText } from './format.ts'
+import { groups, toolOrder } from './options.ts'
 
 test('editing visible separators preserves each original palette reference', () => {
   const affixes = groups.find(group => group.id === 'affixes')!.options
@@ -14,4 +14,13 @@ test('editing visible separators preserves each original palette reference', () 
   expect(withText(' ', '  ')).toBe('  ')
   expect(withText(' %k ', '  ')).toBe(' %k ')
   expect(withText(' %k ', '')).toBe('%k')
+})
+
+test('the active tool example follows the enabled detector order', () => {
+  expect(environmentExample(toolOrder.initial)).toBe('.venv, staging')
+  expect(environmentExample('@jov.prompt-terraform-version @jov.prompt-rust-version @jov.prompt-python-version'))
+    .toBe('staging, .venv')
+  expect(environmentExample('@jov.prompt-terraform-version')).toBe('staging')
+  expect(environmentExample('@jov.prompt-python-version')).toBe('.venv')
+  expect(environmentExample('')).toBe('')
 })

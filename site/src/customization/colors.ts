@@ -1,13 +1,13 @@
 import './colors.css'
 import { getColorScheme } from '../theme.ts'
-import { type Option, type OptionGroup, type Values, validateOption } from './options.ts'
+import { type Option, type OptionGroup, type Values, runtimeTools, validateOption } from './options.ts'
 import { ansiColors, foregroundColor, setForeground } from './ansi.ts'
 import { openAnsiPicker } from './ansi-picker.ts'
 
 const sections = [
   ['Prompt', ['path', 'host', 'user', 'root', 'typing']],
   ['Git and status', ['git', 'success', 'error', 'exit.mark', 'exit.code']],
-  ['Environments', ['venv', 'dev-env.node', 'dev-env.golang', 'dev-env.python', 'dev-env.php']],
+  ['Environments', ['venv', ...runtimeTools.map(([name]) => 'dev-env.' + name)]],
   ['Time and text', ['time', 'elapsed', 'normal', 'conj.']],
 ] as const
 

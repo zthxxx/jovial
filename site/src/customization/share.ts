@@ -1,4 +1,4 @@
-import { groups, validateOption, type Values } from './options.ts'
+import { groups, optionLimit, validateOption, type Values } from './options.ts'
 import { legacyEmber, legacyIris, presets } from './presets.ts'
 
 const anchor = '#customization'
@@ -9,7 +9,7 @@ const options = new Map(groups.flatMap(group => group.options.map(option => [opt
 // after the final palette. Changing existing IDs requires a new version.
 const colors = 'path host user root git success error venv time elapsed exit.mark exit.code conj. typing normal dev-env.node dev-env.golang dev-env.python dev-env.php'
 const fields = (name: string, ids: string) => ids.split(' ').map(id => 'JOVIAL_' + name + '[' + id + ']')
-const keys = [
+const originalKeys = [
   'JOVIAL_THEME_MODE', 'JOVIAL_PROMPT_ORDER', 'JOVIAL_PROMPT_PRIORITY', 'JOVIAL_DEV_ENV_DETECT_FUNCS',
   ...fields('SYMBOL', 'corner.top corner.bottom arrow arrow.git-clean arrow.git-dirty git.clean git.dirty'),
   ...fields('AFFIXES', 'hostname username current-dir current-time.dynamic'),
@@ -20,15 +20,21 @@ const keys = [
   ...fields('PALETTE', colors),
 ]
 
-// A field can contain up to 128 UTF-16 units (at most three UTF-8 bytes per
-// unit). Limit the expanded stream as well as the input from an untrusted URL.
-const maxLength = 128
-const maxBytes = keys.length * (3 * maxLength + 2)
+const newToolColors = 'dev-env.bun dev-env.java dev-env.rust dev-env.terraform'
+const keys = [
+  ...originalKeys,
+  ...fields('PALETTE_DARK', newToolColors),
+  ...fields('PALETTE_LIGHT', newToolColors),
+  ...fields('PALETTE', newToolColors),
+]
+
+// At most three UTF-8 bytes per UTF-16 unit, plus field and preset IDs.
+const maxBytes = keys.reduce((size, key) => size + 3 * optionLimit(options.get(key)!) + 2, 2)
 const invalid = () => new Error('Invalid or unsupported Jovial share link.')
 
 function check(key: string, value: string) {
   const option = options.get(key)
-  if (!option || typeof value !== 'string' || value.length > maxLength || validateOption(option, value)) throw invalid()
+  if (!option || typeof value !== 'string' || validateOption(option, value)) throw invalid()
   return option
 }
 
@@ -55,7 +61,12 @@ function base64url(bytes: Uint8Array) {
 // The v1 style dictionary is part of saved links. Keep existing entries frozen
 // when adding or revising presets (see the compatibility test in share.test.ts).
 const style = (id: string) => presets.find(preset => preset.id === id)!.values
-const bases = [style('jovial'), style('matcha'), style('sakura'), legacyEmber, legacyIris, style('iris'), style('cyberpunk')]
+const originalStyle = (values: Values) => Object.fromEntries(Object.entries(values).filter(([key]) => originalKeys.includes(key)))
+const bases = [
+  style('jovial'), originalStyle(style('matcha')), originalStyle(style('sakura')),
+  originalStyle(legacyEmber), originalStyle(legacyIris), originalStyle(style('iris')), originalStyle(style('cyberpunk')),
+  style('matcha'), style('sakura'), style('iris'), style('cyberpunk'),
+]
 
 function differences(values: Values, base: Values) {
   const records: string[] = []

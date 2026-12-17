@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { groups, type Values } from './options.ts'
+import { generateConfig, groups, toolOrder, type Values } from './options.ts'
+import { parseConfig } from './import.ts'
 import { presets } from './presets.ts'
 import { decodeShare, encodeShare } from './share.ts'
 
@@ -47,7 +48,7 @@ test('every option round-trips, including empty strings, Unicode and Zsh literal
     option.kind === 'select' ? 'dark' : option.kind === 'list' ? ''
       : option.kind === 'color' ? '%B%F{#a4ef61}' : "用戶's 🍀 ${JOVIAL_PALETTE[conj.]}  "
   ]))
-  expect(Object.keys(values)).toHaveLength(90)
+  expect(Object.keys(values)).toHaveLength(102)
   const hash = await encodeShare(values)
   expect(await decodeShare(hash)).toEqual(values)
   expect(await encodeShare(Object.fromEntries(Object.entries(values).reverse()))).toBe(hash)
@@ -101,4 +102,17 @@ test('preset links store just a base and edits, including resets to Jovial defau
     expect(await decodeShare(hash)).toEqual(edited)
   }
   await expect(decodeShare(await forged('\0Z'))).rejects.toThrow()
+})
+
+test('all eight tools can be reordered, copied and shared without relaxing text limits', async () => {
+  const order = toolOrder.initial.split(' ').reverse().join(' ')
+  expect(order.length).toBeGreaterThan(128)
+  const values = { [toolOrder.key]: order, 'JOVIAL_PALETTE_DARK[dev-env.terraform]': '%F{86}' }
+  const decoded = await decodeShare(await encodeShare(values))
+  expect(decoded).toEqual(values)
+  const parsed = parseConfig(generateConfig(decoded!))
+  expect(parsed.skipped).toEqual([])
+  expect(parsed.values).toMatchObject(values)
+  await expect(encodeShare({ [toolOrder.key]: order.replace('rust', 'evil') })).rejects.toThrow()
+  await expect(encodeShare({ 'JOVIAL_SYMBOL[arrow]': 'a'.repeat(129) })).rejects.toThrow()
 })

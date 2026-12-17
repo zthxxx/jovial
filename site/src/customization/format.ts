@@ -12,7 +12,15 @@ const presets: Record<string, [string, string][]> = {
 
 const examples: Record<string, string> = {
   host: 'hostname', user: 'username', path: 'current-dir', 'git-info': 'main', 'dev-env': 'Node.js',
-  venv: '.venv', 'exec-elapsed': '5s', 'exit-code': '1', 'current-time': 'current-time.dynamic',
+  'exec-elapsed': '5s', 'exit-code': '1', 'current-time': 'current-time.dynamic',
+}
+
+export function environmentExample(order: string) {
+  return order.split(' ').flatMap(detector => {
+    if (detector === '@jov.prompt-python-version') return ['.venv']
+    if (detector === '@jov.prompt-terraform-version') return ['staging']
+    return []
+  }).join(', ')
 }
 
 const palette = /%k|\$\{(?:JOVIAL_PALETTE\[[\w.-]+\]|sgr_reset)\}/g
@@ -69,7 +77,9 @@ export function formatPanel(options: readonly Option[], change: Change, initial:
   const formats = folder('Name, path & clock', 'format-presets')
   const table = folder('Surrounding text', 'format-table')
   const samples: (() => void)[] = []
+  let environments = ''
   function example(part: string) {
+    if (part === 'venv') return environments
     const key = examples[part]!
     const option = options.find(o => o.key === 'JOVIAL_AFFIXES[' + key + ']')
     if (!option) return key
@@ -170,16 +180,19 @@ export function formatPanel(options: readonly Option[], change: Change, initial:
         const suffix = options.find(o => o.key === option.key.replace('.prefix]', '.suffix]'))!
         const row = node('div', 'format-pair')
         row.dataset.search = [option.label, option.key, suffix.label, suffix.key].join(' ')
-        const label = node('span', '', key === 'venv.prefix' ? 'Python venv' : option.label.replace(/ prefix$/, ''))
+        const label = node('span', '', option.label.replace(/ prefix$/, ''))
         row.append(label, field(option), field(suffix))
         if (!advanced.checked) {
           const part = key.slice(0, -7)
           const sample = node('div', 'format-sample')
-          const show = () => sample.replaceChildren(
-            values.get(option)!.replace(palette, ''),
-            node('span', '', example(part)),
-            values.get(suffix)!.replace(palette, ''),
-          )
+          const show = () => {
+            if (part === 'venv' && !environments) return sample.replaceChildren()
+            sample.replaceChildren(
+              values.get(option)!.replace(palette, ''),
+              node('span', '', example(part)),
+              values.get(suffix)!.replace(palette, ''),
+            )
+          }
           samples.push(show)
           show()
           row.append(sample)
@@ -190,5 +203,13 @@ export function formatPanel(options: readonly Option[], change: Change, initial:
   }
   advanced.onchange = render
   render()
-  return root
+  return {
+    panel: root,
+    setToolOrder(order: string) {
+      const next = environmentExample(order)
+      if (next === environments) return
+      environments = next
+      for (const refresh of samples) refresh()
+    },
+  }
 }
