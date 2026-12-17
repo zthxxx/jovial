@@ -108,12 +108,15 @@ for (const [scenario, dir] of Object.entries(cases)) {
   assert.equal(parts.length, phases.length + 2, scenario + ': missing phase markers')
   const counts = phases.map((phase, i) => {
     const forks = parts[i + 1]!.match(/\b(?:clone3?|v?fork)\(/g)?.length ?? 0
-    // Only the real probes need a zpty worker and one external command.
+    // Git runs directly in a pipe. Python runs in the version detector worker.
     // Early OSC detection uses two stty calls to save/set mode and one to restore it.
     let limit = 0
     if (scenario === 'osc' && phase === 'theme') limit = 2
     if (scenario === 'osc' && phase === 'first') limit = 1
-    if (['first', 'next'].includes(phase) && ['python', 'git', 'git-arrow', 'git-ignore'].includes(scenario)) limit = 2
+    if (['first', 'next'].includes(phase)) {
+      if (scenario === 'python') limit = 2
+      if (['git', 'git-arrow', 'git-ignore'].includes(scenario)) limit = 1
+    }
     if (forks > limit) violations.push(`${scenario} / ${phase}: ${forks} fork(s), expected at most ${limit}`)
     return String(forks).padStart(8)
   })

@@ -906,12 +906,13 @@ typeset -gA jovial_async_callbacks=()
         return
     fi
 
-    # async run as non-blocking output subprocess in zpty
     local REPLY
-    zpty -b ${job_name} @jov.zpty-worker ${handler} || return 1
-    # REPLY a file-descriptor which was opened by the lost zpty job 
-    local -i fd=${REPLY}
+    zpty -b "$job_name" @jov.zpty-worker "$handler" || return 1
+    @jov.watch-job "$job_name" "$REPLY" "$callback"
+}
 
+@jov.watch-job() {
+    local job_name=$1 fd=$2 callback=$3
     jovial_async_jobs[${job_name}]=${fd}
     jovial_async_fds[${fd}]=${job_name}
     jovial_async_callbacks[${job_name}]=${callback}
@@ -958,7 +959,11 @@ typeset -gA jovial_async_callbacks=()
     local name=$1 fd=${jovial_async_jobs[$1]-}
     [[ -n $fd ]] || return 0
     zle -F "$fd"
-    zpty -d "$name"
+    if [[ ${jovial_async_callbacks[$name]} == @jov.set-git-status ]]; then
+        exec {fd}<&-
+    else
+        zpty -d "$name"
+    fi
     unset "jovial_async_jobs[$name]" "jovial_async_fds[$fd]" "jovial_async_callbacks[$name]"
 }
 
@@ -966,11 +971,18 @@ typeset -gA jovial_async_callbacks=()
     local name=${jovial_async_fds[$1]-} data=''
     [[ -n $name ]] || return 0
     local callback=${jovial_async_callbacks[$name]}
-    zpty -r "$name" data
+    if [[ $callback == @jov.set-git-status ]]; then
+        # A modified tracked file starts with a space in porcelain v1.
+        # Any first byte means dirty, EOF means clean.
+        sysread -i "$1" -s 1 data || :
+    else
+        zpty -r "$name" data || :
+        setopt local_options extended_glob
+        data=${data##[[:space:]]#}
+        data=${data%%[[:space:]]#}
+    fi
     @jov.cancel-job "$name"
-    setopt local_options extended_glob
-    data=${data##[[:space:]]#}
-    "$callback" "${data%%[[:space:]]#}"
+    "$callback" "$data"
 }
 
 # @jov.first-paint-window( $deadline )
@@ -1045,6 +1057,7 @@ zle -N @jov.infer-prompt-rerender
 # variables for git prompt
 typeset -g jovial_rev_git_dir=""
 typeset -g jovial_is_git_dirty=false
+typeset -g jovial_pending_branch=''
 
 @jov.chpwd-git-dir-hook() {
     local REPLY
@@ -1587,26 +1600,34 @@ typeset -gA jovial_dev_env_markers=(
     jovial_part_lengths[dev-env]=0
 }
 
-# Only status needs Git in a regular checkout. Branches and operation state
-# are read by the same worker so no subprocess runs inside a ZLE callback.
+# Run only inside a pipe. exec replaces the subshell with Git itself.
+@jov.git-status() {
+    (( ZSH_SUBSHELL )) || return 1
+    local -a flags=(--porcelain)
+    [[ ${DISABLE_UNTRACKED_FILES_DIRTY-} == true ]] && flags+=(--untracked-files=no)
+    # Background checks must not lock the index during a foreground checkout.
+    # https://git-scm.com/docs/git-status#_background_refresh
+    export GIT_OPTIONAL_LOCKS=0
+    exec git status "${flags[@]}" 2>/dev/null
+}
+
+@jov.set-git-status() {
+    local dirty=false
+    [[ -z $1 ]] || dirty=true
+    @jov.set-git-info "$dirty:$jovial_pending_branch"
+}
+
+# Detached heads and reftable require Git to resolve the displayed name.
 @jov.git-probe() {
-    local REPLY dirty=false branch='' change
+    local REPLY dirty=false branch change
     if (( jovial_need_status )); then
-        local -a flags=(--porcelain)
-        [[ ${DISABLE_UNTRACKED_FILES_DIRTY-} == true ]] && flags+=(--untracked-files=no)
-        # One record answers the dirty check even in a large worktree.
-        # Background checks must not lock the index during a foreground checkout.
-        # https://git-scm.com/docs/git-status#_background_refresh
-        GIT_OPTIONAL_LOCKS=0 command git status "${flags[@]}" 2>/dev/null | IFS= read -r change || :
+        @jov.git-status | IFS= read -r change || :
         [[ -z $change ]] || dirty=true
     fi
-    if (( jovial_show_git )); then
-        @jov.git-head || @jov.git-branch
-        branch=$REPLY
-        @jov.git-action-prompt
-        branch+=$REPLY
-    fi
-    print -r -- "$dirty:$branch"
+    @jov.git-branch
+    branch=$REPLY
+    @jov.git-action-prompt
+    print -r -- "$dirty:$branch$REPLY"
 }
 
 @jov.git-action-prompt() {
@@ -1732,19 +1753,30 @@ typeset -gA jovial_dev_env_markers=(
     else
         @jov.cancel-job git-info
         (( jovial_show_git )) || return 0
-        # A branch-only prompt needs no Git process for an attached HEAD.
-        if @jov.git-head; then
-            jovial_branch_only=$REPLY
-            @jov.git-action-prompt
-            jovial_branch_only+=$REPLY
-            return 0
-        fi
     fi
 
     jovial_parts[git-info]="${jovial_previous_parts[git-info]}"
     jovial_part_lengths[git-info]="${jovial_previous_lengths[git-info]}"
+    [[ -z ${jovial_async_jobs[git-info]-} ]] || return 0
 
-    @jov.async git-info @jov.git-probe @jov.set-git-info
+    jovial_pending_branch=''
+    if (( jovial_show_git )); then
+        if ! @jov.git-head; then
+            @jov.async git-info @jov.git-probe @jov.set-git-info
+            return
+        fi
+        jovial_pending_branch=$REPLY
+        @jov.git-action-prompt
+        jovial_pending_branch+=$REPLY
+    fi
+    if (( jovial_need_status )); then
+        # Status needs neither a terminal nor a shell waiting for Git.
+        local fd
+        exec {fd}< <(@jov.git-status) || return 1
+        @jov.watch-job git-info "$fd" @jov.set-git-status
+    else
+        jovial_branch_only=$jovial_pending_branch
+    fi
 }
 
 # `EPOCHSECONDS` is setup in zsh/datetime module
@@ -1788,10 +1820,8 @@ add-zsh-hook preexec @jov.exec-timestamp
         first_paint_deadline=$(( EPOCHREALTIME + JOVIAL_THEME_DETECT_TIMEOUT ))
     fi
 
-    # start the slow probes as parallel zpty jobs right away, so they run
-    # CONCURRENTLY with the theme-mode harvest below; their workers bake
-    # palette tokens -- not colors -- so forking before the palette is applied
-    # is safe (their callbacks colorize at compose time, always post-apply)
+    # Race Git and runtime probes with theme detection. Callbacks apply
+    # colors only after the active palette has been resolved.
     local jovial_missing_runtime=''
     if (( ${JOVIAL_PROMPT_ORDER[(I)dev-env]} && ${JOVIAL_PROMPT_PRIORITY[(I)dev-env]} )); then
         @jov.async-dev-env-detect

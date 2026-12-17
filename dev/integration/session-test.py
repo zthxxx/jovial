@@ -80,7 +80,7 @@ def make_git_repo(branch='e2e-branch'):
 
 def make_slow_git(sleep_seconds):
     """a PATH shim that makes exactly `git status` (the dirty check that runs
-    inside the zpty job) slow, leaving every other git call untouched"""
+    in the background) slow, leaving every other git call untouched"""
     shim_dir = tempfile.mkdtemp(prefix='jovial-bin-')
     real_git = shutil.which('git')
     shim = os.path.join(shim_dir, 'git')
@@ -221,7 +221,8 @@ def scenario_stderr_visible():
 def scenario_typeahead_replay():
     # Let the first zpty worker exit before the reply arrives. Its inherited
     # zshexit hook must leave the shell's tty in no-echo mode.
-    r = run_session(lag=0.06, typeahead=b'echo "TA-$((6*7))"\r',
+    r = run_session(zshrc_extra='JOVIAL_DEV_ENV_DETECT_FUNCS=(:)',
+                    lag=0.06, typeahead=b'echo "TA-$((6*7))"\r',
                     commands=(b'echo "CT-$((6*7))"\r',))
     leaked = '1e1e' in r['out']           # reply payload must never hit the screen
     ok = 'TA-42' in r['out'] and 'CT-42' in r['out'] and not leaked
@@ -324,7 +325,7 @@ def scenario_fast_git_sync():
     branch_idx = out.find('e2e-branch')
     in_first_paint = branch_idx != -1 and mark_idx != -1 and branch_idx < mark_idx
     # upper bound is budget + scheduling slack: a cold container can spend a
-    # beat spawning the zpty worker, but the paint must never exceed ~budget
+    # beat starting Git, but the paint must never exceed ~budget
     # (serial-wait degradation is what the slow-git scenario discriminates)
     fast = r['q2p'] is not None and r['q2p'] < 0.45
     ok = in_first_paint and fast and 'FG-42' in out

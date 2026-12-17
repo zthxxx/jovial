@@ -15,7 +15,9 @@ cd "$HOME"
 git init -q repo
 cd repo
 git symbolic-ref HEAD refs/heads/feature/topic
-git commit -qm initial --allow-empty
+print -r -- initial > tracked
+git add tracked
+git commit -qm initial
 git worktree add -q -b linked "$HOME/linked tree"
 mkdir "$HOME/plain"
 source "$theme"
@@ -42,6 +44,10 @@ probe() {
 }
 
 probe 'attached branch' feature/topic
+print -r -- changed > tracked
+probe 'unstaged change with leading porcelain space' feature/topic dirty
+git checkout -q -- tracked
+probe 'clean after restore' feature/topic
 : > untracked
 probe 'untracked file' feature/topic dirty
 DISABLE_UNTRACKED_FILES_DIRTY=true probe 'ignore untracked files' feature/topic
