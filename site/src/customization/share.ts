@@ -1,10 +1,11 @@
 import { groups, validateOption, type Values } from './options.ts'
+import { presets } from './presets.ts'
 
 const anchor = '#customization'
 const prefix = anchor + '/1.'
 const options = new Map(groups.flatMap(group => group.options.map(option => [option.key, option] as const)))
 
-// V1 IDs must survive UI reordering and changes to presets. Append new IDs
+// V1 IDs must survive UI reordering. Append new IDs
 // after the final palette. Changing existing IDs requires a new version.
 const colors = 'path host user root git success error venv time elapsed exit.mark exit.code conj. typing normal dev-env.node dev-env.golang dev-env.python dev-env.php'
 const fields = (name: string, ids: string) => ids.split(' ').map(id => 'JOVIAL_' + name + '[' + id + ']')
@@ -51,21 +52,37 @@ function base64url(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
-export async function encodeShare(values: Values): Promise<string> {
+// The v1 style dictionary is part of saved links. Keep existing entries frozen
+// when adding or revising presets (see the compatibility test in share.test.ts).
+const bases = ['jovial', 'matcha', 'sakura', 'ember', 'iris'].map(id => presets.find(style => style.id === id)!.values)
+
+function differences(values: Values, base: Values) {
   const records: string[] = []
   let previous = -1
-  for (const key of Object.keys(values)) if (!keys.includes(key)) throw invalid()
   for (const [id, key] of keys.entries()) {
-    const value = values[key]
-    if (value === undefined || value === check(key, value).initial) continue
+    const fallback = options.get(key)!.initial
+    const value = values[key] ?? fallback
+    if (value === (base[key] ?? fallback)) continue
     // Delta-coded IDs make neighboring palette keys compress identically.
     records.push(String.fromCharCode(id - previous) + pack(value))
     previous = id
   }
-  if (!records.length) return anchor
+  return records.join('\0')
+}
+
+export async function encodeShare(values: Values): Promise<string> {
+  for (const [key, value] of Object.entries(values)) check(key, value)
+  let payload = differences(values, bases[0]!)
+  if (!payload) return anchor
+  // A zero first byte cannot be a field ID. Use it to signal a preset base,
+  // then store just the differences, including explicit resets to defaults.
+  for (let id = 1; id < bases.length; id++) {
+    const candidate = '\0' + String.fromCharCode(id) + differences(values, bases[id]!)
+    if (candidate.length < payload.length) payload = candidate
+  }
   // The zlib wrapper includes a checksum to detect damaged or truncated links.
   // Compression Streams Standard, deflate (RFC 1950): https://compression.spec.whatwg.org/#supported-formats
-  const data = new Blob([records.join('\0')]).stream().pipeThrough(new CompressionStream('deflate'))
+  const data = new Blob([payload]).stream().pipeThrough(new CompressionStream('deflate'))
   return prefix + base64url(new Uint8Array(await new Response(data).arrayBuffer()))
 }
 
@@ -95,15 +112,20 @@ export async function decodeShare(hash: string): Promise<Record<string, string> 
   if (!hash.startsWith(anchor + '/')) return
   if (!hash.startsWith(prefix)) throw invalid()
   const raw = await inflate(hash.slice(prefix.length)).catch(() => { throw invalid() })
-  const values: Record<string, string> = {}
+  const based = raw.startsWith('\0')
+  const base = bases[based ? raw.charCodeAt(1) : 0]
+  if (!base) throw invalid()
+  const values = { ...base }
+  if (based && raw.length === 2) return values
   let id = -1
-  for (const record of raw.split('\0')) {
+  for (const record of (based ? raw.slice(2) : raw).split('\0')) {
     if (!record) throw invalid()
     id += record.charCodeAt(0)
     const key = keys[id]
     if (!key) throw invalid()
     const value = unpack(record.slice(1))
-    if (value !== check(key, value).initial) values[key] = value
+    if (value === check(key, value).initial) delete values[key]
+    else values[key] = value
   }
   return values
 }

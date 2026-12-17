@@ -74,3 +74,29 @@ test('malformed, oversized and unsafe shares fail without returning partial sett
   await expect(encodeShare({ unknown: 'x' })).rejects.toThrow()
   await expect(encodeShare({ 'JOVIAL_SYMBOL[arrow]': '$(date)' })).rejects.toThrow()
 })
+
+test('published v1 preset links retain their original settings', async () => {
+  const fixtures = [
+    ['eJxjYAQAAAMAAg', '3ef34810d152acea'],
+    ['eJxjYAIAAAQAAw', 'da473c6525fc6ffe'],
+    ['eJxjYAYAAAUABA', '7c00de5055eac790'],
+    ['eJxjYAEAAAYABQ', 'c70a7794c8f20cd6'],
+  ] as const
+  for (const [payload, fingerprint] of fixtures) {
+    const values = await decodeShare('#customization/1.' + payload)
+    const stable = JSON.stringify(Object.entries(values!).sort())
+    expect(new Bun.CryptoHasher('sha256').update(stable).digest('hex').slice(0, 16)).toBe(fingerprint)
+  }
+})
+
+test('preset links store just a base and edits, including resets to Jovial defaults', async () => {
+  for (const preset of presets.slice(1)) {
+    expect((await encodeShare(preset.values)).length).toBeLessThan(40)
+    const edited: Record<string, string> = { ...preset.values, 'JOVIAL_SYMBOL[arrow]': '✦' }
+    delete edited['JOVIAL_PALETTE_DARK[host]']
+    const hash = await encodeShare(edited)
+    expect(hash.length).toBeLessThan(70)
+    expect(await decodeShare(hash)).toEqual(edited)
+  }
+  await expect(decodeShare(await forged('\0Z'))).rejects.toThrow()
+})
